@@ -50,6 +50,7 @@ export default function PublicLayout() {
           <span>{line1}{line2 && <><br />{line2}</>}</span>
         </p>
         <p className="mt-2 flex items-center justify-center gap-2"><Phone size={16} className="text-gold" />{info.phone}</p>
+        <p className="mt-4 text-xs text-neutral-500">© {new Date().getFullYear()} SK Barber. Tous droits réservés.</p>
       </footer>}
     </div>
   )
