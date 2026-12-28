@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, CalendarX, Check, MapPin, Pencil, Phone, Scissors } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarDays, CalendarX, Check, ChevronDown, MapPin, Pencil, Phone, Scissors } from 'lucide-react'
 import Modal from '../components/Modal'
 import { clientSession } from '../lib/clientSession'
 import MonthCalendar from '../components/MonthCalendar'
@@ -22,6 +22,9 @@ export default function Booking() {
     if (n === 3) setReachedRecap(true)
   }
   const [date, setDate] = useState<string | null>(null)
+  // Calendrier replié une fois la date choisie : les créneaux s'affichent sans défiler
+  const [calOpen, setCalOpen] = useState(true)
+  const dateBar = useRef<HTMLDivElement>(null)
   const [slots, setSlots] = useState<Slot[] | null>(null)
   const [time, setTime] = useState<string | null>(null)
   const [services, setServices] = useState<Service[]>([])
@@ -125,10 +128,27 @@ export default function Booking() {
 
       {step === 0 && (
         <section className="fade-up space-y-4">
-          <MonthCalendar value={date} onSelect={(d) => { setDate(d); setTime(null); setError('') }} />
+          <div ref={dateBar} className="scroll-mt-4">
+            {date && (
+              <button type="button" onClick={() => setCalOpen(!calOpen)} aria-expanded={calOpen}
+                className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left transition ${calOpen ? 'mb-3 border-line bg-panel' : 'border-gold/50 bg-gold/10 hover:bg-gold/15'}`}>
+                <span className="flex items-center gap-3"><CalendarDays size={20} className="shrink-0 text-gold" /><span className="font-semibold">{fmtDate(date)}</span></span>
+                <span className="flex shrink-0 items-center gap-1 text-sm text-gold">{calOpen ? 'Replier' : 'Changer'}<ChevronDown size={18} className={`transition-transform duration-300 ${calOpen ? 'rotate-180' : ''}`} /></span>
+              </button>
+            )}
+            {/* Repli animé (grid-rows 1fr → 0fr) : le calendrier reste monté et garde le mois affiché */}
+            <div className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${calOpen || !date ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`} aria-hidden={!(calOpen || !date)} inert={!(calOpen || !date) || undefined}>
+              <div className="min-h-0 overflow-hidden">
+                <MonthCalendar value={date} onSelect={(d) => {
+                  setDate(d); setTime(null); setError(''); setCalOpen(false)
+                  // Ramène la barre de la date en haut de l'écran : les créneaux sont visibles juste en dessous
+                  requestAnimationFrame(() => dateBar.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+                }} />
+              </div>
+            </div>
+          </div>
           {date && (
             <div className="card">
-              <h3 className="mb-3 font-semibold">{fmtDate(date)}</h3>
               {!slots ? <p className="text-neutral-400">Chargement…</p> : slots.length === 0 ? <p className="text-neutral-400">Aucun créneau ce jour.</p> : (
                 <div className="grid grid-cols-2 gap-2">
                   {slots.map((s) => (
