@@ -41,3 +41,8 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 
 @keyframes reveal { from { opacity: 0; transform: scale(.85); filter: blur(8px) } to { opacity: 1; transform: none; filter: none } }
 .logo-reveal { animation: reveal 1.4s ease-out both; }
+
+/* Bandeau de photos de l'accueil : défilement continu vers la gauche, bords estompés */
+@keyframes marquee { from { transform: translateX(0) } to { transform: translateX(calc(-50% - .375rem)) } }
+.marquee { -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.marquee-track { animation: marquee var(--marquee-duration, 60s) linear infinite; will-change: transform; }

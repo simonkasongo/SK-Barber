@@ -53,3 +53,7 @@ Chaque nouveau RDV en ligne, modification ou annulation par un client est envoy�
 - Durées de prestation : les départs restent sur la grille horaire du salon, mais la disponibilité est calculée avec la durée réelle de la prestation (une prestation de 90 min ne peut pas déborder sur le RDV suivant ni dépasser minuit).
 - Notifications admin : la cloche est actualisée toutes les 15 s (onglet visible) + notifications navigateur ; aucune notification client automatique.
 - Limitation des tentatives (connexion, réservation) : en mémoire, par instance de fonction — protection de base, non partagée entre instances Vercel.
+
+## Photos de la page d'accueil
+Le bandeau sous « Mes RDV » fait défiler les photos du dossier `Photos` (à côté du dossier `Code`), dans l'ordre de leur numéro (`1.jpg`, `2.jpg`, … `10.jpg`).
+Pour ajouter, retirer ou réordonner des photos : modifier le dossier `Photos`, puis `npm run photos` (réduit les images, les convertit en WebP et **supprime leurs métadonnées, dont la position GPS**), puis `git add src/assets/photos`, commit et push.
