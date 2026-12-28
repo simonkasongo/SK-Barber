@@ -62,4 +62,4 @@ Le bandeau sous « Mes RDV » fait défiler les photos du dossier `Photos` (à c
 Pour ajouter, retirer ou réordonner des photos : modifier le dossier `Photos`, puis `npm run photos` (crée une vignette et un grand format par photo, les convertit en WebP et **supprime leurs métadonnées, dont la position GPS**), puis `git add src/assets/photos`, commit et push.
 
 ## Tarification
-Le bouton ☰ « Tarification » (en haut à gauche de l'accueil) ouvre un panneau avec les prestations actives et leurs prix, lus dans la base : toute modification dans **Admin → Prestations** y apparaît aussitôt.
+Le bouton ☰ « Tarification » (en haut à droite de l'accueil) ouvre un panneau avec les prestations actives et leurs prix, lus dans la base : toute modification dans **Admin → Prestations** y apparaît aussitôt.

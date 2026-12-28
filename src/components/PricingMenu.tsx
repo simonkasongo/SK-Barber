@@ -1,14 +1,13 @@
-// Menu « Tarification » : bouton ☰ en haut à gauche, panneau latéral gauche avec les tarifs (fermeture : croix, clic à côté, Échap).
+// Menu « Tarification » : bouton ☰ en haut à droite, panneau latéral droit avec les tarifs (fermeture : croix, clic à côté, Échap).
 // Les tarifs viennent de la base (Admin → Prestations) : toujours à jour.
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { CalendarCheck, Clock, Menu, X } from 'lucide-react'
+import { CalendarCheck, Menu, Scissors, X } from 'lucide-react'
 import { api } from '../lib/api'
 import { fmtPrice } from '../lib/format'
 
 interface Service { id: number; name: string; price: number; duration: number }
-const fmtDuration = (m: number) => { const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h} h ${String(r).padStart(2, '0')}` : `${h} h`) : `${r} min` }
 
 export default function PricingMenu() {
   const [open, setOpen] = useState(false)
@@ -30,7 +29,7 @@ export default function PricingMenu() {
       <button
         type="button"
         onClick={() => { setError(false); setOpen(true) }}
-        className="absolute left-3 top-3 z-20 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-neutral-200 transition hover:bg-white/5 active:scale-95 sm:left-5 sm:top-5"
+        className="absolute right-3 top-3 z-20 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-neutral-200 transition hover:bg-white/5 active:scale-95 sm:right-5 sm:top-5"
         aria-label="Ouvrir la tarification"
         aria-expanded={open}
       >
@@ -43,28 +42,24 @@ export default function PricingMenu() {
             role="dialog"
             aria-modal="true"
             aria-label="Tarification"
-            className={`absolute inset-y-0 left-0 flex w-[85vw] max-w-sm flex-col border-r border-line bg-panel shadow-[0_0_40px_rgba(0,0,0,.6)] transition-transform duration-300 ease-out ${open ? 'translate-x-0' : '-translate-x-full'}`}
+            className={`absolute inset-y-0 right-0 flex w-[85vw] max-w-sm flex-col border-l border-line bg-ink shadow-[0_0_40px_rgba(0,0,0,.6)] transition-transform duration-300 ease-out ${open ? 'translate-x-0' : 'translate-x-full'}`}
           >
             <button type="button" onClick={() => setOpen(false)} className="absolute right-3 top-3 rounded-lg p-2 text-neutral-300 transition hover:bg-white/5 hover:text-white" aria-label="Fermer la tarification" tabIndex={open ? 0 : -1}>
               <X size={22} />
             </button>
             <div className="border-b border-line/60 px-5 pb-4 pt-5">
-              <h2 className="font-display text-2xl text-gold">Tarification</h2>
-              <p className="mt-1 text-sm text-neutral-400">Prix en dollars canadiens.</p>
+              <h2 className="font-display text-2xl font-bold text-gold">Tarification</h2>
             </div>
             <div className="flex-1 overflow-y-auto px-5 py-4">
               {error ? <p className="text-sm text-red-300">Impossible de charger les tarifs. Réessayez dans un instant.</p>
                 : !services ? <p className="text-sm text-neutral-400">Chargement…</p>
                 : services.length === 0 ? <p className="text-sm text-neutral-400">Aucune prestation pour le moment.</p>
                 : (
-                  <ul className="divide-y divide-line/60">
+                  <ul className="space-y-3">
                     {services.map((s) => (
-                      <li key={s.id} className="flex items-center justify-between gap-4 py-3.5">
-                        <div className="min-w-0 text-left">
-                          <p className="font-semibold text-neutral-100">{s.name}</p>
-                          <p className="mt-0.5 flex items-center gap-1 text-xs text-neutral-400"><Clock size={12} />{fmtDuration(s.duration)}</p>
-                        </div>
-                        <p className="shrink-0 font-semibold text-gold">{fmtPrice(s.price)}</p>
+                      <li key={s.id} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-panel p-5 text-left">
+                        <span className="flex min-w-0 items-center gap-3"><Scissors className="shrink-0 text-gold" size={20} /><span className="font-semibold">{s.name}</span></span>
+                        <span className="shrink-0 text-lg font-bold text-gold">{fmtPrice(s.price)}</span>
                       </li>
                     ))}
                   </ul>
