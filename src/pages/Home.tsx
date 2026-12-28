@@ -17,7 +17,8 @@ export default function Home() {
   const size = Math.min(300, typeof window !== 'undefined' ? window.innerWidth - 64 : 280)
   return (
     <main className="relative flex w-full flex-1 flex-col items-center justify-center overflow-hidden px-6 py-6 text-center">
-      <PricingMenu />
+      {/* Le menu Tarification n’apparaît qu’après le clic sur le logo */}
+      {clicked && <PricingMenu />}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(212,175,55,.12),transparent_60%)]" />
       <button
         onClick={() => { setClicked(true); setFooterHidden(false) }}
