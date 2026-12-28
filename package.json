@@ -1,0 +1,35 @@
+{
+    "name": "sk-barber",
+    "version": "1.0.0",
+    "description": "",
+    "scripts": {
+        "dev": "concurrently -n api,web \"node --watch server/index.js\" \"vite\"",
+        "build": "tsc --noEmit && vite build",
+        "start": "node server/index.js",
+        "admin:setup": "node scripts/setup-admin.js",
+        "typecheck": "tsc --noEmit",
+        "test": "node scripts/test-api.mjs"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "dependencies": {
+        "express": "^5.3.0",
+        "lucide-react": "^1.87.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "react-router-dom": "^7.18.7"
+    },
+    "devDependencies": {
+        "@tailwindcss/vite": "^4.3.5",
+        "@types/react": "^19.3.3",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.3.1",
+        "concurrently": "^10.1.0",
+        "tailwindcss": "^4.3.5",
+        "typescript": "^7.0.2",
+        "vite": "^8.4.1"
+    },
+    "type": "module",
+    "private": true
+}

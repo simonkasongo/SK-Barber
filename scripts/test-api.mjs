@@ -1,0 +1,232 @@
+// Tests d'acceptation API (T03, T05, T07, T09–T14, « Mes RDV », blocage, durées, archivage + limites). Usage : npm test
+// Tourne sur une base temporaire : les données réelles ne sont jamais touchées.
+import { spawn, spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import assert from 'node:assert/strict'
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skb-'))
+const env = { ...process.env, SKB_DATA_DIR: dir, PORT: '3999', SKB_TEST: '1', SKB_ADMIN_PASSWORD: 'motdepasse-test-1' }
+spawnSync('node', ['scripts/setup-admin.js', 'a@b.ca'], { env, stdio: 'inherit' })
+const srv = spawn('node', ['server/index.js'], { env, stdio: 'ignore' })
+await new Promise((r) => setTimeout(r, 1500))
+const B = 'http://localhost:3999/api'
+let cookie = ''
+const call = async (m, p, body, token) => {
+  const headers = { 'Content-Type': 'application/json', cookie }
+  if (token) headers.Authorization = `Bearer ${token}`
+  const r = await fetch(B + p, { method: m, headers, body: body ? JSON.stringify(body) : undefined })
+  const sc = r.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0]
+  return { status: r.status, data: await r.json().catch(() => ({})) }
+}
+const addDays = (n) => { const d = new Date(); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
+const firstSlot = (d) => (new Date(d + 'T12:00:00Z').getUTCDay() >= 4 ? 19 : 8)
+const hh = (h) => `${String(h).padStart(2, '0')}:00`
+let ok = 0
+const t = async (name, fn) => { try { await fn(); ok++; console.log('✓', name) } catch (e) { console.log('✗', name, '\n  ', e.message); process.exitCode = 1 } }
+const login = (body) => call('POST', '/public/client/login', body)
+
+try {
+  const date = addDays(10)
+  const first = hh(firstSlot(date))
+  const person = { firstName: 'Éloïse', phone: '514-555-0100' }
+  let ref, id, ses
+
+  await t('T14 admin refusé sans session', async () => assert.equal((await call('GET', '/admin/appointments')).status, 401))
+  await t('Grille tarifaire v2 (Coupe adulte 25, Contours 10, Barbe 10)', async () => {
+    const s = (await call('GET', '/public/services')).data
+    const price = (n) => s.find((x) => x.name === n)?.price
+    assert.equal(price('Coupe adulte'), 25); assert.equal(price('Contours'), 10); assert.equal(price('Barbe'), 10); assert.equal(price('Coupe + barbe'), 35)
+  })
+  await t('T03 créneaux du jour (24:00 exclu, dernier = 23:00)', async () => {
+    const r = (await call('GET', `/public/slots?date=${date}`)).data
+    assert.equal(r.slots[0].time, first); assert.equal(r.slots.at(-1).time, '23:00')
+  })
+  await t('T07 réservation + prix conservé + référence, sans lien', async () => {
+    const r = await call('POST', '/public/appointments', { serviceId: 2, date, startTime: first, ...person })
+    assert.equal(r.status, 201); assert.equal(r.data.price, 35); assert.match(r.data.reference, /^SKB-[A-Z0-9]{6}$/); assert.equal(r.data.token, undefined)
+    ref = r.data.reference
+  })
+  await t('T05 créneau réservé refusé', async () => assert.equal((await call('POST', '/public/appointments', { serviceId: 1, date, startTime: first, firstName: 'X', phone: '5145550101' })).status, 409))
+  await t('T13 concurrence : une seule réservation', async () => {
+    const res = await Promise.all(Array.from({ length: 8 }, (_, i) => call('POST', '/public/appointments', { serviceId: 1, date, startTime: '23:00', firstName: 'C' + i, phone: '51455502' + String(i).padStart(2, '0') })))
+    assert.equal(res.filter((r) => r.status === 201).length, 1)
+  })
+  await t('Limite de minuit : 23:00 ok, 00:00 impossible', async () => {
+    const s = (await call('GET', `/public/slots?date=${date}`)).data.slots
+    assert.equal(s.find((x) => x.time === '23:00').available, false)
+    assert.equal((await call('POST', '/public/appointments', { serviceId: 1, date, startTime: '24:00', ...person })).status, 409)
+  })
+  await t('RG09 date passée refusée', async () => assert.equal((await call('POST', '/public/appointments', { serviceId: 1, date: addDays(-1), startTime: '10:00', ...person })).status, 409))
+  await t('Validation téléphone', async () => assert.equal((await call('POST', '/public/appointments', { serviceId: 1, date, startTime: '22:00', firstName: 'A', phone: '12' })).status, 400))
+
+  // ---- Espace « Mes RDV » ----
+  await t('Confirmation = connecté : le jeton reçu à la réservation permet de voir, modifier puis annuler', async () => {
+    const d = addDays(16), h0 = firstSlot(d)
+    const r = await call('POST', '/public/appointments', { serviceId: 1, date: d, startTime: hh(h0), firstName: 'Conf', phone: '5145550500' })
+    assert.equal(r.status, 201); assert.match(r.data.sessionToken, /^[\w-]{20,}$/); assert.equal(r.data.id, undefined)
+    const tok = r.data.sessionToken, p = `/public/client/appointments/${r.data.reference}`
+    assert.equal((await call('GET', '/public/client/appointments', null, tok)).data.appointments.length, 1)
+    assert.equal((await call('POST', p + '/modify', { date: d, startTime: hh(h0 + 1), serviceId: 1 }, tok)).status, 200)
+    assert.equal((await call('POST', p + '/cancel', {}, tok)).status, 200)
+    assert.equal((await call('GET', '/public/client/appointments', null, tok)).data.appointments.length, 0)
+    assert.equal((await call('POST', '/public/client/logout', {}, tok)).status, 200)
+    assert.equal((await call('GET', '/public/client/appointments', null, tok)).status, 401)
+  })
+  await t('Mes RDV : mauvaises informations refusées (message générique)', async () => {
+    const a = await login({ firstName: 'Autre', phone: person.phone })
+    const b = await login({ firstName: person.firstName, phone: '5145559999' })
+    for (const r of [a, b]) assert.equal(r.status, 401)
+    assert.equal(a.data.error, b.data.error)
+  })
+  await t('Mes RDV : identification par prénom + téléphone seulement (accents, majuscules, format ignorés)', async () => {
+    const r = await login({ firstName: '  eloise ', phone: '+1 (514) 555-0100' })
+    assert.equal(r.status, 200); assert.equal(r.data.firstName, 'Éloïse'); ses = r.data.token
+    const l = await call('GET', '/public/client/appointments', null, ses)
+    assert.equal(l.status, 200); assert.equal(l.data.appointments.length, 1); assert.equal(l.data.appointments[0].reference, ref)
+  })
+  await t('Mes RDV : sans session ou jeton invalide → 401', async () => {
+    assert.equal((await call('GET', '/public/client/appointments')).status, 401)
+    assert.equal((await call('GET', '/public/client/appointments', null, 'x'.repeat(43))).status, 401)
+  })
+  await t('Numéro partagé : chaque prénom a son propre espace', async () => {
+    const d = addDays(13), r = await call('POST', '/public/appointments', { serviceId: 3, date: d, startTime: hh(firstSlot(d)), firstName: 'Léo', phone: person.phone })
+    assert.equal(r.status, 201)
+    assert.equal((await call('GET', '/public/client/appointments', null, ses)).data.appointments.length, 1) // Éloïse ne voit pas le RDV de Léo
+    const leo = await login({ firstName: 'Léo', phone: person.phone })
+    assert.equal(leo.status, 200)
+    assert.equal((await call('POST', `/public/client/appointments/${ref}/cancel`, {}, leo.data.token)).status, 404) // ni n'agit sur celui d'Éloïse
+  })
+
+  await t('T10 connexion admin', async () => {
+    assert.equal((await call('POST', '/admin/login', { email: 'a@b.ca', password: 'mauvais' })).status, 401)
+    assert.equal((await call('POST', '/admin/login', { email: 'a@b.ca', password: 'motdepasse-test-1' })).status, 200)
+    const l = (await call('GET', '/admin/appointments')).data; assert.ok(l.length >= 3); id = l.find((a) => a.reference === ref).id
+  })
+  await t('T12 tarif modifié, ancien prix conservé', async () => {
+    await call('PATCH', '/admin/services/2', { name: 'Coupe + barbe', price: 40, duration: 60, isActive: true })
+    assert.equal((await call('GET', '/public/services')).data.find((s) => s.id === 2).price, 40)
+    assert.equal((await call('GET', '/admin/appointments')).data.find((a) => a.id === id).price, 35)
+  })
+  await t('T11 créneau bloqué non réservable', async () => {
+    assert.equal((await call('POST', '/admin/blocks', { date, startTime: '22:00', endTime: '23:00' })).status, 201)
+    assert.equal((await call('POST', '/public/appointments', { serviceId: 1, date, startTime: '22:00', firstName: 'Z', phone: '5145550199' })).status, 409)
+  })
+  await t('Fermeture exceptionnelle de journée', async () => {
+    const d2 = addDays(12); await call('POST', '/admin/blocks', { date: d2 })
+    assert.equal((await call('GET', '/public/month?month=' + d2.slice(0, 7))).data.find((d) => d.date === d2).open, false)
+  })
+  await t('Modification admin : vérifie la disponibilité', async () => assert.equal((await call('PATCH', `/admin/appointments/${id}`, { startTime: '22:00' })).status, 409))
+  await t('Mes RDV : modification par le client', async () => {
+    assert.equal((await call('POST', `/public/client/appointments/${ref}/modify`, { date, startTime: '22:00', serviceId: 1 }, ses)).status, 409) // bloqué
+    const d3 = addDays(11), t3 = hh(firstSlot(d3) + 1)
+    const r = await call('POST', `/public/client/appointments/${ref}/modify`, { date: d3, startTime: t3, serviceId: 1 }, ses)
+    assert.equal(r.status, 200); assert.equal(r.data.date, d3); assert.equal(r.data.price, 25)
+    assert.equal((await call('GET', `/public/slots?date=${date}`)).data.slots[0].available, true) // ancien créneau libéré
+  })
+
+  // ---- Blocage d'un client ----
+  await t('Client bloqué : réservation et modification en ligne refusées, RDV admin permis', async () => {
+    const c = (await call('GET', '/admin/clients?q=eloise')).data[0]
+    assert.equal((await call('POST', `/admin/clients/${c.id}/block`, { blocked: true })).status, 200)
+    assert.equal((await call('GET', '/public/client/appointments', null, ses)).status, 401) // sessions fermées
+    const d = addDays(14), s = hh(firstSlot(d))
+    const r = await call('POST', '/public/appointments', { serviceId: 1, date: d, startTime: s, firstName: 'Autre prénom', phone: person.phone })
+    assert.equal(r.status, 403) // le blocage vise le numéro : changer de prénom ne suffit pas
+    assert.equal((await call('POST', '/admin/appointments', { serviceId: 1, date: d, startTime: s, ...person })).status, 201)
+    assert.equal((await call('GET', `/admin/clients/${c.id}`)).data.isBlocked, true)
+    await call('POST', `/admin/clients/${c.id}/block`, { blocked: false })
+    ses = (await login({ ...person })).data.token
+    assert.ok(ses)
+  })
+
+  await t('T09 annulation → créneau libéré, double annulation refusée', async () => {
+    const d3 = addDays(11), t3 = hh(firstSlot(d3) + 1)
+    assert.equal((await call('POST', `/public/client/appointments/${ref}/cancel`, {}, ses)).status, 200)
+    assert.equal((await call('POST', `/public/client/appointments/${ref}/cancel`, {}, ses)).status, 409)
+    assert.equal((await call('GET', `/public/slots?date=${d3}`)).data.slots.find((x) => x.time === t3).available, true)
+    assert.equal((await call('GET', '/public/client/appointments', null, ses)).data.appointments.some((a) => a.reference === ref), false)
+  })
+  await t('Mes RDV : déconnexion invalide la session', async () => {
+    assert.equal((await call('POST', '/public/client/logout', {}, ses)).status, 200)
+    assert.equal((await call('GET', '/public/client/appointments', null, ses)).status, 401)
+  })
+  await t('Notifications : cloche admin alimentée + sujet ntfy (admin seulement, validé)', async () => {
+    const n = (await call('GET', '/admin/notifications')).data
+    assert.ok(n.items.some((x) => x.message.startsWith('Nouveau RDV')))
+    assert.ok(n.items.some((x) => x.message.startsWith('RDV annulé : ')))
+    const s = (await call('GET', '/admin/settings')).data
+    assert.equal(s.ntfyTopic, '')
+    assert.equal((await call('PUT', '/admin/settings', { ...s, ntfyTopic: 'mauvais sujet/../' })).status, 400)
+    assert.equal((await call('PUT', '/admin/settings', { ...s, ntfyTopic: 'sk-test_123' })).status, 200)
+    assert.equal((await call('GET', '/admin/settings')).data.ntfyTopic, 'sk-test_123')
+    assert.equal((await call('GET', '/public/info')).data.ntfyTopic, undefined)
+    await call('PUT', '/admin/settings', { ...s, ntfyTopic: '' })
+  })
+
+  // ---- Prestations de durée différente de 60 min ----
+  const d5 = addDays(15), S = firstSlot(d5)
+  await t('Durée 90 min : créneaux et prestations calculés selon la durée', async () => {
+    assert.equal((await call('PATCH', '/admin/services/5', { name: 'Barbe', price: 10, duration: 90, isActive: true })).status, 200)
+    assert.equal((await call('POST', '/public/appointments', { serviceId: 1, date: d5, startTime: hh(S + 2), firstName: 'Voisin', phone: '5145550300' })).status, 201)
+    const fit = (await call('GET', `/public/services?date=${d5}&time=${hh(S + 1)}`)).data
+    assert.equal(fit.find((s) => s.id === 5).fits, false) // 90 min déborderait sur le RDV suivant
+    assert.equal(fit.find((s) => s.id === 1).fits, true)
+    assert.equal((await call('GET', `/public/services?date=${d5}&time=23:00`)).data.find((s) => s.id === 5).fits, false) // dépasserait minuit
+    const sl = (await call('GET', `/public/slots?date=${d5}&duration=90`)).data.slots
+    assert.equal(sl.find((x) => x.time === hh(S + 1)).available, false)
+    assert.equal(sl.find((x) => x.time === hh(S + 3)).available, true)
+    assert.equal(sl.find((x) => x.time === '23:00').available, false)
+    assert.equal((await call('POST', '/public/appointments', { serviceId: 5, date: d5, startTime: hh(S + 1), firstName: 'Long', phone: '5145550301' })).status, 409)
+  })
+  await t('Durée 90 min : un RDV long bloque le créneau suivant, mais pas pour lui-même', async () => {
+    const r = await call('POST', '/public/appointments', { serviceId: 5, date: d5, startTime: hh(S + 4), firstName: 'Long', phone: '5145550301' })
+    assert.equal(r.status, 201); assert.equal(r.data.endTime, `${String(S + 5).padStart(2, '0')}:30`)
+    assert.equal((await call('GET', `/public/slots?date=${d5}`)).data.slots.find((x) => x.time === hh(S + 5)).available, false)
+    const tok = (await login({ firstName: 'Long', phone: '5145550301' })).data.token
+    const own = (await call('GET', `/public/client/appointments/${r.data.reference}/slots?date=${d5}&duration=90`, null, tok)).data.slots
+    assert.equal(own.find((x) => x.time === hh(S + 4)).available, true)
+    assert.equal(own.find((x) => x.time === hh(S + 5)).available, true) // se décaler d'une heure chevauche seulement lui-même
+    const m = await call('POST', `/public/client/appointments/${r.data.reference}/modify`, { date: d5, startTime: hh(S + 5), serviceId: 5 }, tok)
+    assert.equal(m.status, 200); assert.equal(m.data.startTime, hh(S + 5))
+  })
+  await t('Base de données : chevauchement refusé même hors du code (déclencheur)', async () => {
+    const { DatabaseSync } = await import('node:sqlite')
+    const raw = new DatabaseSync(path.join(dir, 'skbarber.db'))
+    const a = raw.prepare("SELECT * FROM appointments WHERE appointment_date=? AND status<>'cancelled' ORDER BY start_min LIMIT 1").get(d5)
+    assert.throws(() => raw.prepare(`INSERT INTO appointments (reference, client_id, service_id, appointment_date, start_time, end_time, start_min, end_min, price_at_booking)
+      VALUES ('SKB-TEST01', ?, 1, ?, '00:00', '00:00', ?, ?, 1)`).run(a.client_id, d5, a.start_min + 30, a.start_min + 90), /SLOT_OVERLAP/)
+    raw.close()
+  })
+
+  // ---- Suppression = archivage ----
+  await t('Supprimer un client l\'archive : historique conservé, restauration possible', async () => {
+    const d = addDays(16), r = await call('POST', '/public/appointments', { serviceId: 1, date: d, startTime: hh(firstSlot(d)), firstName: 'Archie', phone: '5145550400' })
+    const c = (await call('GET', '/admin/clients?q=archie')).data[0]
+    assert.equal((await call('DELETE', `/admin/clients/${c.id}`)).status, 409) // RDV à venir
+    const found = (await call('GET', `/admin/appointments?q=${r.data.reference}`)).data
+    assert.equal(found.length, 1) // une référence ne doit pas trouver les téléphones qui contiennent ses chiffres
+    const aid = found[0].id
+    await call('POST', `/admin/appointments/${aid}/cancel`, {})
+    assert.equal((await call('DELETE', `/admin/clients/${c.id}`)).status, 200)
+    assert.equal((await call('GET', '/admin/clients?q=archie')).data.length, 0)
+    assert.equal((await call('GET', '/admin/clients?q=archie&archived=1')).data.length, 1)
+    const h = (await call('GET', `/admin/clients/${c.id}`)).data
+    assert.ok(h.archivedAt); assert.equal(h.history.length, 1)
+    assert.equal((await call('GET', '/admin/appointments?q=archie')).data[0].clientArchived, true)
+    assert.equal((await login({ firstName: 'Archie', phone: '5145550400' })).status, 401)
+    assert.equal((await call('POST', `/admin/clients/${c.id}/restore`, {})).status, 200)
+    assert.equal((await call('GET', '/admin/clients?q=archie')).data.length, 1)
+    await call('DELETE', `/admin/clients/${c.id}`)
+    const d2 = addDays(17)
+    assert.equal((await call('POST', '/public/appointments', { serviceId: 1, date: d2, startTime: hh(firstSlot(d2)), firstName: 'archie', phone: '5145550400' })).status, 201)
+    const back = (await call('GET', '/admin/clients?q=archie')).data
+    assert.equal(back.length, 1); assert.equal(back[0].id, c.id); assert.equal(back[0].appointments, 2) // réactivé, même fiche
+  })
+  await t('CSV export', async () => { const r = await fetch(B + '/admin/export.csv', { headers: { cookie } }); assert.ok((await r.text()).includes('SKB-')) })
+  await t('Déconnexion admin invalide la session', async () => { await call('POST', '/admin/logout', {}); assert.equal((await call('GET', '/admin/me')).status, 401) })
+} finally {
+  srv.kill()
+  console.log(`\n${ok} tests réussis`)
+}

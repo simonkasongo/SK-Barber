@@ -1,0 +1,56 @@
+import { useEffect, useState } from 'react'
+import { Outlet, useLocation, useOutletContext } from 'react-router-dom'
+import { MapPin, Phone } from 'lucide-react'
+import { api } from '../lib/api'
+import { CLIENT_IDLE_MS, clientSession, useClientSession } from '../lib/clientSession'
+
+const FALLBACK = { address: '870 Rue St Jean-Bosco, Québec, QC G1V 2W7', phone: '367-380-1756' }
+
+export const useFooter = () => useOutletContext<{ setFooterHidden: (v: boolean) => void }>()
+
+/**
+ * Fin de la session « Mes RDV » (§7.4) : en quittant la confirmation / « Mes RDV » (retour à l'accueil…),
+ * en fermant l'onglet ou le navigateur, et après 10 min d'inactivité.
+ */
+function useClientSessionLifetime() {
+  const { pathname } = useLocation()
+  const { token } = useClientSession()
+  useEffect(() => { if (pathname !== '/mes-rdv' && pathname !== '/reserver') clientSession.end() }, [pathname])
+  useEffect(() => {
+    const onHide = () => clientSession.end()
+    window.addEventListener('pagehide', onHide)
+    return () => window.removeEventListener('pagehide', onHide)
+  }, [])
+  useEffect(() => {
+    if (!token) return
+    let last = Date.now()
+    const touch = () => { last = Date.now() }
+    const evs = ['pointerdown', 'keydown', 'scroll', 'touchstart'] as const
+    evs.forEach((e) => window.addEventListener(e, touch, { passive: true }))
+    const i = setInterval(() => { if (Date.now() - last > CLIENT_IDLE_MS) clientSession.end('Vous avez été déconnecté après 10 minutes d’inactivité.') }, 15000)
+    return () => { clearInterval(i); evs.forEach((e) => window.removeEventListener(e, touch)) }
+  }, [token])
+}
+
+/** Mise en page de l'espace public : contenu + pied de page permanent (adresse et téléphone). */
+export default function PublicLayout() {
+  useClientSessionLifetime()
+  const [info, setInfo] = useState(FALLBACK)
+  const [hidden, setHidden] = useState(false)
+  useEffect(() => { api<typeof FALLBACK>('/public/info').then((i) => setInfo({ address: i.address || FALLBACK.address, phone: i.phone || FALLBACK.phone })).catch(() => {}) }, [])
+  const m = info.address.match(/^(.*?)\s*(\(.*\))\s*$/)
+  const [line1, line2] = m ? [m[1], m[2]] : [info.address, '']
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <Outlet context={{ setFooterHidden: setHidden }} />
+      {!hidden && <footer className="relative z-10 border-t border-line/60 px-4 py-5 text-center text-sm text-neutral-300">
+        <p className="mb-3 text-3xl font-bold text-gold" style={{ fontFamily: "'Brush Script MT', 'Segoe Script', 'Snell Roundhand', 'Lucida Handwriting', cursive" }}>SK Barber</p>
+        <p className="flex items-start justify-center gap-2">
+          <MapPin size={16} className="mt-0.5 shrink-0 text-gold" />
+          <span>{line1}{line2 && <><br />{line2}</>}</span>
+        </p>
+        <p className="mt-2 flex items-center justify-center gap-2"><Phone size={16} className="text-gold" />{info.phone}</p>
+      </footer>}
+    </div>
+  )
+}
