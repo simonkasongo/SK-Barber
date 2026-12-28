@@ -29,7 +29,7 @@ export default function PricingMenu() {
       <button
         type="button"
         onClick={() => { setError(false); setOpen(true) }}
-        className="absolute right-3 top-3 z-20 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-neutral-200 transition hover:bg-white/5 active:scale-95 sm:right-5 sm:top-5"
+        className="fade-up absolute right-3 top-3 z-20 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-neutral-200 transition hover:bg-white/5 active:scale-95 sm:right-5 sm:top-5"
         aria-label="Ouvrir la tarification"
         aria-expanded={open}
       >
