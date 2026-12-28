@@ -6,12 +6,12 @@ import { DatabaseSync } from 'node:sqlite'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { get, run, tx, closeDb, nameKey } from '../server/db.js'
+import { get, run, tx, closeDb, nameKey, databaseUrl } from '../server/db.js'
 
 const src = process.argv[2] ?? (process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'SKBarber', 'data', 'skbarber.db') : path.join(os.homedir(), '.skbarber', 'data', 'skbarber.db'))
 if (!fs.existsSync(src)) { console.error(`Base SQLite introuvable : ${src}`); process.exit(1) }
 console.log(`Source : ${src}`)
-console.log(`Destination : ${process.env.DATABASE_URL ? 'PostgreSQL distant (DATABASE_URL)' : 'PGlite locale'}`)
+console.log(`Destination : ${databaseUrl() ? 'PostgreSQL distant (DATABASE_URL)' : 'PGlite locale'}`)
 
 const lite = new DatabaseSync(src, { readOnly: true })
 const has = await get('SELECT (SELECT COUNT(*) FROM appointments) + (SELECT COUNT(*) FROM clients) AS n')

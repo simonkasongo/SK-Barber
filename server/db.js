@@ -14,12 +14,30 @@ export const nameKey = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-
 // ---------------------------------------------------------------------------------------------
 let backend // { query(runner, sql, params), tx(fn), close() }
 
+/**
+ * Adresse de la base : DATABASE_URL, sinon POSTGRES_URL, sinon toute variable *_URL contenant une adresse postgres://
+ * (l'intégration Neon de Vercel peut utiliser un préfixe personnalisé, ex. STORAGE_URL).
+ */
+export function databaseUrl() {
+  const isPg = (v) => /^postgres(ql)?:\/\//.test(v ?? '')
+  for (const k of ['DATABASE_URL', 'POSTGRES_URL']) if (isPg(process.env[k])) return process.env[k]
+  const k = Object.keys(process.env).sort().find((k) => /_URL$/.test(k) && !/UNPOOLED|NON_POOLING|^SKB_TEST/.test(k) && isPg(process.env[k]))
+  return k ? process.env[k] : null
+}
+
+/** Erreur de configuration / connexion à la base, avec un message compréhensible */
+export class DbUnavailable extends Error {}
+
 async function openBackend() {
-  if (process.env.DATABASE_URL) {
+  const url = databaseUrl()
+  if (!url && process.env.VERCEL) {
+    throw new DbUnavailable('Base de données non configurée : la variable DATABASE_URL est absente. Connectez la base Neon au projet (Vercel → Storage), puis redéployez.')
+  }
+  if (url) {
     const { default: pg } = await import('pg')
     pg.types.setTypeParser(20, Number) // COUNT(*) / BIGINT → nombre JS
     pg.types.setTypeParser(1700, Number) // NUMERIC → nombre JS
-    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 10_000 })
+    const pool = new pg.Pool({ connectionString: url, max: 5, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 15_000 })
     if (process.env.VERCEL) { const { attachDatabasePool } = await import('@vercel/functions'); attachDatabasePool(pool) }
     return {
       query: (runner, sql, params) => (runner ?? pool).query(sql, params),
@@ -69,7 +87,20 @@ function toPg(sql) {
 let ready = null
 /** Ouvre la connexion et crée/actualise le schéma (une fois par instance). */
 export function init() {
-  return (ready ??= (async () => { backend = await openBackend(); await migrate() })().catch((e) => { ready = null; throw e }))
+  return (ready ??= (async () => {
+    backend = await openBackend()
+    try { await migrate() } catch (e) {
+      await backend.close?.().catch(() => {})
+      if (e instanceof DbUnavailable) throw e
+      console.error('[db] connexion / schéma :', e)
+      // Message sans secret : seul le type d'erreur est donné
+      const why = e?.code === '28P01' ? 'identifiants refusés (mot de passe incorrect dans DATABASE_URL)'
+        : e?.code === '3D000' ? 'base introuvable (nom de base incorrect dans DATABASE_URL)'
+        : ['ENOTFOUND', 'EAI_AGAIN'].includes(e?.code) ? 'serveur introuvable (adresse incorrecte dans DATABASE_URL)'
+        : /timeout|ETIMEDOUT|ECONNREFUSED/i.test(`${e?.code} ${e?.message}`) ? 'serveur injoignable' : `erreur ${e?.code ?? 'inconnue'}`
+      throw new DbUnavailable(`Base de données inaccessible : ${why}.`)
+    }
+  })().catch((e) => { ready = null; throw e instanceof DbUnavailable ? e : new DbUnavailable(`Base de données inaccessible : ${e?.message ?? e}`) }))
 }
 
 async function exec(sql, params = []) {
