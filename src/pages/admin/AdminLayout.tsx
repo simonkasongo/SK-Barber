@@ -27,21 +27,31 @@ export default function AdminLayout() {
     api('/admin/me').then(() => setOk(true)).catch(() => nav('/admin/login', { replace: true }))
   }, [nav])
 
-  // Notifications push (SSE) + notification navigateur
+  // Nouvelles notifications : vérification toutes les 15 s (l'hébergement serverless ne garde pas de connexion ouverte)
+  // + notification navigateur pour chaque nouvel événement client.
   useEffect(() => {
     if (!ok) return
-    loadNotifs()
     if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission()
-    const es = new EventSource('/api/admin/events')
-    es.onmessage = async (m) => {
-      const e = JSON.parse(m.data)
-      await loadNotifs()
-      window.dispatchEvent(new Event('skb-refresh'))
-      if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification('SK Barber', { body: e.type === 'booking' ? 'Nouveau rendez-vous confirmé' : e.type === 'modify' ? 'Un client a modifié son rendez-vous' : 'Un client a annulé son rendez-vous', icon: '/favicon.svg' })
+    let lastId: number | null = null
+    let stopped = false
+    const poll = async () => {
+      const n = await api<{ items: Notif[]; unread: number }>('/admin/notifications').catch(() => null)
+      if (!n || stopped) return
+      setNotifs(n)
+      const fresh = lastId === null ? [] : n.items.filter((x) => x.id > lastId!)
+      lastId = n.items[0]?.id ?? lastId ?? 0
+      if (fresh.length) {
+        window.dispatchEvent(new Event('skb-refresh'))
+        if ('Notification' in window && Notification.permission === 'granted') {
+          for (const x of fresh.slice(0, 3)) new Notification('SK Barber', { body: x.message, icon: '/favicon.svg' })
+        }
       }
     }
-    return () => es.close()
+    poll()
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') poll() }, 15000)
+    const onVisible = () => { if (document.visibilityState === 'visible') poll() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { stopped = true; clearInterval(timer); document.removeEventListener('visibilitychange', onVisible) }
   }, [ok])
 
   if (!ok) return <div className="p-8 text-neutral-400">Chargement…</div>

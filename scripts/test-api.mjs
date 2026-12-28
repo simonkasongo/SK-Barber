@@ -1,16 +1,22 @@
 // Tests d'acceptation API (T03, T05, T07, T09–T14, « Mes RDV », blocage, durées, archivage + limites). Usage : npm test
 // Tourne sur une base temporaire : les données réelles ne sont jamais touchées.
-import { spawn, spawnSync } from 'node:child_process'
+// Base PostgreSQL embarquée (PGlite) temporaire : DATABASE_URL est volontairement ignorée.
+// Pour tester sur un vrai serveur PostgreSQL (base VIDE, jamais la production) : SKB_TEST_DATABASE_URL=postgresql://… npm test
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skb-'))
-const env = { ...process.env, SKB_DATA_DIR: dir, PORT: '3999', SKB_TEST: '1', SKB_ADMIN_PASSWORD: 'motdepasse-test-1' }
-spawnSync('node', ['scripts/setup-admin.js', 'a@b.ca'], { env, stdio: 'inherit' })
-const srv = spawn('node', ['server/index.js'], { env, stdio: 'ignore' })
-await new Promise((r) => setTimeout(r, 1500))
+if (process.env.SKB_TEST_DATABASE_URL) process.env.DATABASE_URL = process.env.SKB_TEST_DATABASE_URL
+else delete process.env.DATABASE_URL
+Object.assign(process.env, { SKB_DATA_DIR: dir, SKB_TEST: '1', SKB_ADMIN_PASSWORD: 'motdepasse-test-1' })
+const setup = spawnSync('node', ['scripts/setup-admin.js', 'a@b.ca'], { env: process.env, stdio: 'inherit' })
+if (setup.status !== 0) process.exit(1)
+// Serveur dans ce processus (PGlite n'accepte qu'un seul processus à la fois sur une base)
+const { default: app } = await import('../server/app.js')
+const srv = await new Promise((r) => { const s = app.listen(3999, () => r(s)) })
 const B = 'http://localhost:3999/api'
 let cookie = ''
 const call = async (m, p, body, token) => {
@@ -192,12 +198,10 @@ try {
     assert.equal(m.status, 200); assert.equal(m.data.startTime, hh(S + 5))
   })
   await t('Base de données : chevauchement refusé même hors du code (déclencheur)', async () => {
-    const { DatabaseSync } = await import('node:sqlite')
-    const raw = new DatabaseSync(path.join(dir, 'skbarber.db'))
-    const a = raw.prepare("SELECT * FROM appointments WHERE appointment_date=? AND status<>'cancelled' ORDER BY start_min LIMIT 1").get(d5)
-    assert.throws(() => raw.prepare(`INSERT INTO appointments (reference, client_id, service_id, appointment_date, start_time, end_time, start_min, end_min, price_at_booking)
-      VALUES ('SKB-TEST01', ?, 1, ?, '00:00', '00:00', ?, ?, 1)`).run(a.client_id, d5, a.start_min + 30, a.start_min + 90), /SLOT_OVERLAP/)
-    raw.close()
+    const { get, run } = await import('../server/db.js')
+    const a = await get("SELECT * FROM appointments WHERE appointment_date=? AND status<>'cancelled' ORDER BY start_min LIMIT 1", d5)
+    await assert.rejects(run(`INSERT INTO appointments (reference, client_id, service_id, appointment_date, start_time, end_time, start_min, end_min, price_at_booking)
+      VALUES ('SKB-TEST01', ?, 1, ?, '00:00', '00:00', ?, ?, 1)`, a.client_id, d5, a.start_min + 30, a.start_min + 90), /SLOT_OVERLAP/)
   })
 
   // ---- Suppression = archivage ----
@@ -225,8 +229,35 @@ try {
     assert.equal(back.length, 1); assert.equal(back[0].id, c.id); assert.equal(back[0].appointments, 2) // réactivé, même fiche
   })
   await t('CSV export', async () => { const r = await fetch(B + '/admin/export.csv', { headers: { cookie } }); assert.ok((await r.text()).includes('SKB-')) })
+  await t('Admin : tableau de bord, statistiques, vue du jour, journaux, horaires, réglages', async () => {
+    const d = (await call('GET', '/admin/dashboard')).data
+    for (const k of ['today', 'upcoming', 'cancelled', 'clients', 'revenueBooked', 'revenueCollected']) assert.equal(typeof d[k], 'number', k)
+    assert.ok(Array.isArray(d.next) && d.next.length > 0 && d.next[0].firstName && d.next[0].startTime)
+    const s = (await call('GET', '/admin/stats')).data
+    assert.equal(typeof s.total, 'number'); assert.equal(typeof s.noShow, 'number'); assert.ok(s.total > 0)
+    assert.equal(typeof s.topServices[0].count, 'number'); assert.match(s.revenueByMonth[0].month, /^\d{4}-\d{2}$/)
+    const day = (await call('GET', `/admin/day?date=${date}`)).data
+    assert.ok(day.some((x) => x.state === 'booked' && x.appointment?.firstName))
+    assert.ok((await call('GET', '/admin/logs')).data.length > 0)
+    const hours = (await call('GET', '/admin/hours')).data
+    assert.equal(hours.length, 7); assert.equal(typeof hours[0].isOpen, 'boolean')
+    assert.equal((await call('PUT', '/admin/hours', hours)).status, 200)
+    const st = (await call('GET', '/admin/settings')).data
+    assert.equal((await call('PUT', '/admin/settings', { ...st, cancelLimitMinutes: 90 })).status, 200)
+    assert.equal((await call('GET', '/public/info')).data.cancelLimitMinutes, 90)
+    const svc = await call('POST', '/admin/services', { name: 'Test', price: 12.5, duration: 30 })
+    assert.equal(svc.status, 201); assert.equal(typeof svc.data.id, 'number')
+    assert.equal((await call('PATCH', `/admin/services/${svc.data.id}`, { name: 'Test', price: 12.5, duration: 30, isActive: false })).status, 200)
+    assert.ok((await call('GET', '/admin/services')).data.some((x) => x.id === svc.data.id && x.isActive === false))
+    assert.equal((await call('GET', '/admin/clients/abc')).status, 404)
+    assert.equal((await call('POST', '/admin/appointments/99999999999/cancel', {})).status, 404)
+    assert.equal((await call('GET', '/public/month?month=2027-13')).status, 400)
+    const month = (await call('GET', `/public/month?month=${date.slice(0, 7)}`)).data
+    assert.ok(month.length >= 28 && month.some((x) => x.open))
+  })
   await t('Déconnexion admin invalide la session', async () => { await call('POST', '/admin/logout', {}); assert.equal((await call('GET', '/admin/me')).status, 401) })
 } finally {
-  srv.kill()
+  srv.close()
+  await (await import('../server/db.js')).closeDb()
   console.log(`\n${ok} tests réussis`)
 }
