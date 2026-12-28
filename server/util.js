@@ -71,6 +71,9 @@ export function sweepRateLimits() {
   for (const { hits, windowMs } of limiters) for (const [k, arr] of hits) if (!arr.some((t) => now - t < windowMs)) hits.delete(k)
 }
 
+/** Identifiant entier valide pour une colonne INTEGER PostgreSQL */
+export const isId = (v) => { const n = Number(v); return Number.isInteger(n) && n > 0 && n <= 2147483647 }
+
 export class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status }
 }
