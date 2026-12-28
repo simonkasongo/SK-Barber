@@ -56,4 +56,10 @@ Chaque nouveau RDV en ligne, modification ou annulation par un client est envoy�
 
 ## Photos de la page d'accueil
 Le bandeau sous « Mes RDV » fait défiler les photos du dossier `Photos` (à côté du dossier `Code`), dans l'ordre de leur numéro (`1.jpg`, `2.jpg`, … `10.jpg`).
-Pour ajouter, retirer ou réordonner des photos : modifier le dossier `Photos`, puis `npm run photos` (réduit les images, les convertit en WebP et **supprime leurs métadonnées, dont la position GPS**), puis `git add src/assets/photos`, commit et push.
+- Glisser le doigt sur le bandeau l'arrête ; il reprend 2 s après le relâchement.
+- Toucher une photo l'affiche en grand (flèches ← →, glisser, touches du clavier) ; toucher à côté pour fermer.
+
+Pour ajouter, retirer ou réordonner des photos : modifier le dossier `Photos`, puis `npm run photos` (crée une vignette et un grand format par photo, les convertit en WebP et **supprime leurs métadonnées, dont la position GPS**), puis `git add src/assets/photos`, commit et push.
+
+## Tarification
+Le bouton ☰ « Tarification » (en haut à gauche de l'accueil) ouvre un panneau avec les prestations actives et leurs prix, lus dans la base : toute modification dans **Admin → Prestations** y apparaît aussitôt.

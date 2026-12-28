@@ -44,13 +44,13 @@ export default function PublicLayout() {
     <div className="flex min-h-dvh flex-col">
       <Outlet context={{ setFooterHidden: setHidden }} />
       {!hidden && <footer className="relative z-10 border-t border-line/60 px-4 py-5 text-center text-sm text-neutral-300">
-        <p className="mb-3 text-3xl font-bold text-gold" style={{ fontFamily: "'Brush Script MT', 'Segoe Script', 'Snell Roundhand', 'Lucida Handwriting', cursive" }}>SK Barber</p>
+        <p className="mb-3 text-3xl font-bold text-gold" style={{ fontFamily: "'Brush Script MT', 'Segoe Script', 'Snell Roundhand', 'Lucida Handwriting', cursive" }}>SK-Barber</p>
         <p className="flex items-start justify-center gap-2">
           <MapPin size={16} className="mt-0.5 shrink-0 text-gold" />
           <span>{line1}{line2 && <><br />{line2}</>}</span>
         </p>
         <p className="mt-2 flex items-center justify-center gap-2"><Phone size={16} className="text-gold" />{info.phone}</p>
-        <p className="mt-4 text-xs text-neutral-500">© {new Date().getFullYear()} SK Barber. Tous droits réservés.</p>
+        <p className="mt-4 text-xs text-neutral-500">© {new Date().getFullYear()} SK-Barber. Tous droits réservés.</p>
       </footer>}
     </div>
   )

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { CalendarCheck, CalendarSearch } from 'lucide-react'
 import Logo from '../components/Logo'
 import PhotoMarquee from '../components/PhotoMarquee'
+import PricingMenu from '../components/PricingMenu'
 import { useFooter } from '../components/PublicLayout'
 
 const CLICKED_SCALE = 0.7 // taille du logo une fois les boutons affichés
@@ -16,6 +17,7 @@ export default function Home() {
   const size = Math.min(300, typeof window !== 'undefined' ? window.innerWidth - 64 : 280)
   return (
     <main className="relative flex w-full flex-1 flex-col items-center justify-center overflow-hidden px-6 py-6 text-center">
+      <PricingMenu />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(212,175,55,.12),transparent_60%)]" />
       <button
         onClick={() => { setClicked(true); setFooterHidden(false) }}
