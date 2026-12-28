@@ -5,7 +5,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import app from './app.js'
-import { init } from './db.js'
+import { init, databaseUrl } from './db.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const dist = path.resolve(__dirname, '..', 'dist')
@@ -16,4 +16,4 @@ if (fs.existsSync(dist)) {
 
 await init()
 const PORT = Number(process.env.PORT) || 3001
-app.listen(PORT, () => console.log(`SK Barber API : http://localhost:${PORT} (base : ${process.env.DATABASE_URL ? 'PostgreSQL distant (DATABASE_URL)' : 'PGlite locale'})`))
+app.listen(PORT, () => console.log(`SK Barber API : http://localhost:${PORT} (base : ${databaseUrl() ? 'PostgreSQL distant (DATABASE_URL)' : 'PGlite locale'})`))

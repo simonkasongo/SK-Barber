@@ -1,7 +1,7 @@
 // Application Express (API). Utilisée par server/index.js en local et par api/index.js sur Vercel.
 import express from 'express'
 import cookieParser from './cookies.js'
-import { all, get, run, tx, init, getSetting, setSetting, nameKey } from './db.js'
+import { all, get, run, tx, init, getSetting, setSetting, nameKey, DbUnavailable } from './db.js'
 import { HttpError, isId, rateLimit, sweepRateLimits, sha256, newToken, verifyPassword, hashPassword, isDate, toMin, toTime, nowMontreal, formatPhone, normalizePhone } from './util.js'
 import { sendPush, isValidTopic } from './notify.js'
 import {
@@ -36,6 +36,9 @@ app.use('/api', async (_req, _res, next) => {
   if (Date.now() - lastPurge > 60_000) { lastPurge = Date.now(); await purgeSessions(); sweepRateLimits() }
   next()
 })
+
+// État du service (diagnostic de la mise en ligne)
+app.get('/api/health', (_req, res) => res.json({ ok: true }))
 
 const str = (v, max = 200) => String(v ?? '').trim().slice(0, max)
 /** Identifiant de l'URL (/:id) ; un identifiant invalide donne 404 */
@@ -397,6 +400,7 @@ app.post('/api/admin/settings/ntfy-test', async (req, res) => {
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Introuvable.' }))
 app.use((err, _req, res, _next) => {
   if (err instanceof HttpError) return res.status(err.status).json({ error: err.message })
+  if (err instanceof DbUnavailable) { console.error('[db]', err.message); return res.status(503).json({ error: err.message }) }
   if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Requête invalide.' })
   console.error(err)
   res.status(500).json({ error: 'Erreur interne du serveur.' })
