@@ -4,7 +4,7 @@
 // • La photo la plus proche du milieu de l'écran est légèrement agrandie.
 // • Toucher une photo sans glisser : agrandissement avec flèches (PhotoLightbox).
 import { useEffect, useRef, useState } from 'react'
-import { photos } from '../lib/photos'
+import { usePhotos } from '../lib/photos'
 import PhotoLightbox from './PhotoLightbox'
 
 const BASE_SPEED = 30 // px/s : vitesse de défilement normale
@@ -22,6 +22,7 @@ export default function PhotoMarquee({ className = '' }: { className?: string })
   const track = useRef<HTMLDivElement>(null)
   const items = useRef<(HTMLButtonElement | null)[]>([])
   const s = useRef({ offset: 0, v: BASE_SPEED, drag: null as Drag | null, moved: false, tap: null as number | null, paused: false, period: 0, layout: [] as { left: number; w: number }[] })
+  const photos = usePhotos()
   const n = photos.length
 
   useEffect(() => { s.current.paused = open !== null }, [open])
@@ -66,7 +67,7 @@ export default function PhotoMarquee({ className = '' }: { className?: string })
     }
     raf = requestAnimationFrame(frame)
     return () => { cancelAnimationFrame(raf); ro.disconnect() }
-  }, [n])
+  }, [photos])
 
   if (!n) return null
 

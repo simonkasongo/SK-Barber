@@ -255,6 +255,30 @@ try {
     const month = (await call('GET', `/public/month?month=${date.slice(0, 7)}`)).data
     assert.ok(month.length >= 28 && month.some((x) => x.open))
   })
+  await t('Photos : ajout (WebP/JPEG), ordre, suppression, accès public et protections', async () => {
+    const webp = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 '), Buffer.alloc(40, 7)]).toString('base64')
+    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40, 3)]).toString('base64')
+    assert.deepEqual((await call('GET', '/public/photos')).data, [])
+    const admin = await call('GET', '/admin/photos'); assert.equal(admin.data.storage, 'local')
+    const a = await call('POST', '/admin/photos', { thumb: webp, large: webp }); assert.equal(a.status, 200, JSON.stringify(a.data))
+    const b = await call('POST', '/admin/photos', { thumb: jpeg, large: jpeg }); assert.equal(b.status, 200)
+    assert.match(b.data.large, /\.jpg$/)
+    assert.equal((await call('POST', '/admin/photos', { thumb: Buffer.from('<svg/>').toString('base64'), large: webp })).status, 400)
+    assert.equal((await call('POST', '/admin/photos', { thumb: webp })).status, 400)
+    assert.deepEqual((await call('GET', '/public/photos')).data.map((x) => x.id), [a.data.id, b.data.id])
+    // Le fichier est servi, avec un cache long
+    const f = await fetch('http://localhost:3999' + a.data.thumb); assert.equal(f.status, 200); assert.match(f.headers.get('cache-control'), /immutable/)
+    assert.equal((await fetch('http://localhost:3999/api/public/photo-file/..%2F..%2Fsecret.webp')).status, 404)
+    assert.equal((await call('PUT', '/admin/photos/order', { ids: [b.data.id, a.data.id] })).status, 200)
+    assert.deepEqual((await call('GET', '/public/photos')).data.map((x) => x.id), [b.data.id, a.data.id])
+    assert.equal((await call('PUT', '/admin/photos/order', { ids: [1, 1] })).status, 400)
+    assert.equal((await call('DELETE', '/admin/photos/' + b.data.id)).status, 200)
+    assert.equal((await fetch('http://localhost:3999' + b.data.thumb)).status, 404) // fichier supprimé
+    assert.equal((await call('DELETE', '/admin/photos/' + b.data.id)).status, 404)
+    assert.deepEqual((await call('GET', '/public/photos')).data.map((x) => x.id), [a.data.id])
+    // Les petites requêtes restent limitées à 50 Ko ailleurs
+    assert.equal((await call('POST', '/admin/services', { name: 'x'.repeat(60000), price: 1, duration: 60 })).status, 413)
+  })
   await t('Déconnexion admin invalide la session', async () => { await call('POST', '/admin/logout', {}); assert.equal((await call('GET', '/admin/me')).status, 401) })
 } finally {
   srv.close()

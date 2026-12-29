@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { BarChart3, Bell, CalendarClock, CalendarDays, LayoutDashboard, LogOut, Scissors, Settings as Cog, Users } from 'lucide-react'
+import { BarChart3, Bell, CalendarClock, CalendarDays, Images, LayoutDashboard, LogOut, Scissors, Settings as Cog, Users } from 'lucide-react'
 import { api } from '../../lib/api'
 
 const links = [
@@ -9,6 +9,7 @@ const links = [
   { to: '/admin/clients', label: 'Clients', icon: Users },
   { to: '/admin/disponibilites', label: 'Disponibilités', icon: CalendarClock },
   { to: '/admin/prestations', label: 'Prestations', icon: Scissors },
+  { to: '/admin/photos', label: 'Photos', icon: Images },
   { to: '/admin/statistiques', label: 'Statistiques', icon: BarChart3 },
   { to: '/admin/parametres', label: 'Paramètres', icon: Cog },
 ]

@@ -15,6 +15,7 @@ import Availability from './pages/admin/Availability'
 import Services from './pages/admin/Services'
 import Stats from './pages/admin/Stats'
 import Settings from './pages/admin/Settings'
+import Photos from './pages/admin/Photos'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -32,6 +33,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="clients" element={<Clients />} />
           <Route path="disponibilites" element={<Availability />} />
           <Route path="prestations" element={<Services />} />
+          <Route path="photos" element={<Photos />} />
           <Route path="statistiques" element={<Stats />} />
           <Route path="parametres" element={<Settings />} />
         </Route>

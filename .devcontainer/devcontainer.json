@@ -1,0 +1,21 @@
+{
+  // Environnement GitHub Codespaces : Node.js 22, dépendances installées, Claude Code et GitHub CLI disponibles.
+  // Base de développement : PostgreSQL embarqué (PGlite), photos dans un dossier local → aucun secret nécessaire.
+  "name": "SK Barber",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "postCreateCommand": "npm ci && npm install -g @anthropic-ai/claude-code",
+  "forwardPorts": [5173, 3001],
+  "portsAttributes": {
+    "5173": { "label": "Site (npm run dev)", "onAutoForward": "openPreview" },
+    "3001": { "label": "API", "onAutoForward": "silent" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["bradlc.vscode-tailwindcss", "esbenp.prettier-vscode"],
+      "settings": { "files.eol": "\n" }
+    }
+  }
+}

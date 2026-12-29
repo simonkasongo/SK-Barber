@@ -245,6 +245,14 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+-- Photos du bandeau de la page d'accueil (fichiers sur Vercel Blob, ordre d'affichage ici)
+CREATE TABLE IF NOT EXISTS photos (
+  id SERIAL PRIMARY KEY,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  thumb_url TEXT NOT NULL,
+  large_url TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT skb_now()
+);
 CREATE TABLE IF NOT EXISTS notifications (
   id SERIAL PRIMARY KEY,
   message TEXT NOT NULL,
@@ -252,7 +260,7 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at TEXT NOT NULL DEFAULT skb_now()
 );
 `
-const SCHEMA_VERSION = '1'
+const SCHEMA_VERSION = '2' // 2 : table photos
 const CATALOG = [['Coupe adulte', 25], ['Coupe + barbe', 35], ['Coupe enfant', 20], ['Contours', 10], ['Barbe', 10]]
 const DEFAULTS = {
   cancel_limit_minutes: '60', // délai minimal avant le RDV pour annuler/modifier en ligne

@@ -3,6 +3,16 @@
 Application de réservation : React + Vite + TypeScript + Tailwind + Lucide (frontend), Node/Express + PostgreSQL (backend).
 Hébergement : **Vercel** (site + API serverless) et **Neon** (base PostgreSQL). Nécessite Node.js 22 ou plus récent.
 
+## Travailler en ligne (GitHub Codespaces)
+Tout se fait dans le navigateur, sans rien installer sur l'ordinateur :
+1. Sur GitHub, page du dépôt → bouton vert **Code** → onglet **Codespaces** → **Create codespace on main**.
+   Le premier démarrage prend quelques minutes (Node.js 22, dépendances, Claude Code et GitHub CLI sont installés automatiquement, voir `.devcontainer/`).
+2. Dans le terminal du codespace : `npm run admin:setup -- votre@courriel` (compte admin de la base de développement), puis `npm run dev` : l'aperçu du site s'ouvre (port 5173).
+3. Claude Code : taper `claude` dans le terminal (connexion au compte Claude au premier lancement).
+4. Publier une modification : créer une branche, commit, push, puis ouvrir une pull request (`gh pr create`) et cliquer **Merge** sur GitHub → Vercel met le site à jour.
+- La base de développement (PGlite) et les photos envoyées en développement restent dans le codespace : la production (Neon, Vercel Blob) n'est jamais touchée.
+- Un codespace inactif s'arrête tout seul ; le supprimer (github.com/codespaces) ne perd rien de ce qui a été poussé sur GitHub.
+
 ## Démarrage en local
 ```
 npm install
@@ -55,11 +65,14 @@ Chaque nouveau RDV en ligne, modification ou annulation par un client est envoy�
 - Limitation des tentatives (connexion, réservation) : en mémoire, par instance de fonction — protection de base, non partagée entre instances Vercel.
 
 ## Photos de la page d'accueil
-Le bandeau sous « Mes RDV » fait défiler les photos du dossier `Photos` (à côté du dossier `Code`), dans l'ordre de leur numéro (`1.jpg`, `2.jpg`, … `10.jpg`).
+Le bandeau sous « Mes RDV » fait défiler les photos gérées dans **Admin → Photos** :
+- **Ajouter des photos** depuis le téléphone ou l'ordinateur (plusieurs à la fois) : chaque photo est redimensionnée dans le navigateur (vignette 480 px de haut + grand format 1280 px), convertie en WebP (JPEG sur Safari) et **perd toutes ses métadonnées, dont la position GPS**, avant l'envoi. Flèches ← → pour l'ordre, corbeille pour supprimer (60 photos max).
+- Stockage : fichiers sur **Vercel Blob**, ordre dans la base. Mise en place, une fois : projet Vercel → **Storage** → Create → **Blob** → accès **Public** → relier au projet (variable `BLOB_READ_WRITE_TOKEN` ajoutée automatiquement) → **Redeploy**. En développement, sans Blob, les fichiers vont dans `<données>/uploads`.
+- Tant qu'aucune photo n'a été ajoutée, le site affiche les photos d'origine intégrées au site (`src/assets/photos`) ; le bouton « Importer les photos d'origine » de la page Photos les reprend pour pouvoir les gérer.
 - Glisser le doigt sur le bandeau le fait défiler dans le sens et à la vitesse du doigt ; il garde l'élan au relâchement puis revient en douceur à sa vitesse normale. La photo du milieu de l'écran est légèrement agrandie.
 - Toucher une photo l'affiche en grand (flèches ← →, glisser, touches du clavier) ; toucher à côté pour fermer.
 
-Pour ajouter, retirer ou réordonner des photos : modifier le dossier `Photos`, puis `npm run photos` (crée une vignette et un grand format par photo, les convertit en WebP et **supprime leurs métadonnées, dont la position GPS**), puis `git add src/assets/photos`, commit et push.
+Photos d'origine intégrées au site (secours) : modifier le dossier `Photos`, puis `npm run photos` (crée une vignette et un grand format par photo, les convertit en WebP et **supprime leurs métadonnées, dont la position GPS**), puis `git add src/assets/photos`, commit et push.
 
 ## Tarification
 Le bouton ☰ « Tarification » (en haut à droite de l'en-tête de chaque page ; sur l'accueil, après le clic sur le logo — « SK Barber » à gauche ramène à l'accueil) ouvre un panneau avec les prestations actives et leurs prix, lus dans la base : toute modification dans **Admin → Prestations** y apparaît aussitôt.

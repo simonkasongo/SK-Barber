@@ -4,6 +4,7 @@ import cookieParser from './cookies.js'
 import { all, get, run, tx, init, getSetting, setSetting, nameKey, DbUnavailable } from './db.js'
 import { HttpError, isId, rateLimit, sweepRateLimits, sha256, newToken, verifyPassword, hashPassword, isDate, toMin, toTime, nowMontreal, formatPhone, normalizePhone } from './util.js'
 import { sendPush, isValidTopic } from './notify.js'
+import { storageMode, decodeImage, saveFile, removeFile, localDir, isLocalName } from './photos.js'
 import {
   modifyAppointmentByClient, slotsFor, servicesAt, parseDuration, isSlotConflict, monthDays, createAppointment, publicView, cancelAppointment, checkRange, log, validateClientInput, purgeSessions,
   clientLogin, clientSession, clientLogout, clientAppointments, clientAppointmentId, openClientSession,
@@ -14,7 +15,10 @@ export default app
 app.disable('x-powered-by')
 // Sur Vercel, l'adresse IP réelle du visiteur est fournie par le proxy (x-forwarded-for, réécrit par Vercel).
 if (process.env.VERCEL) app.set('trust proxy', true)
-app.use(express.json({ limit: '50kb' }))
+const jsonSmall = express.json({ limit: '50kb' })
+const PHOTO_UPLOAD = '/api/admin/photos'
+// L'envoi d'une photo a son propre analyseur, plus large, placé APRÈS la vérification de la session admin
+app.use((req, res, next) => (req.method === 'POST' && req.path === PHOTO_UPLOAD ? next() : jsonSmall(req, res, next)))
 app.use(cookieParser)
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -39,6 +43,16 @@ app.use('/api', async (_req, _res, next) => {
 
 // État du service (diagnostic de la mise en ligne)
 app.get('/api/health', (_req, res) => res.json({ ok: true }))
+
+// Photos du bandeau de l'accueil (liste vide → le site affiche les photos d'origine intégrées au site)
+const PHOTO_COLS = 'id, thumb_url AS thumb, large_url AS large'
+app.get('/api/public/photos', async (_req, res) => res.json(await all(`SELECT ${PHOTO_COLS} FROM photos ORDER BY sort_order, id`)))
+// Fichiers des photos en développement local (en ligne, ils sont servis par Vercel Blob)
+app.get('/api/public/photo-file/:name', (req, res) => {
+  if (storageMode() !== 'local' || !isLocalName(req.params.name)) return res.status(404).json({ error: 'Introuvable.' })
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+  res.sendFile(req.params.name, { root: localDir() }, (err) => { if (err && !res.headersSent) res.status(404).json({ error: 'Introuvable.' }) })
+})
 
 const str = (v, max = 200) => String(v ?? '').trim().slice(0, max)
 /** Identifiant de l'URL (/:id) ; un identifiant invalide donne 404 */
@@ -359,6 +373,30 @@ app.get('/api/admin/stats', async (req, res) => {
   ])
   res.json({ ...counts, topServices, revenueByMonth })
 })
+// ——— Photos de l'accueil ———
+const MAX_PHOTOS = 60
+app.get('/api/admin/photos', async (_req, res) => res.json({ items: await all(`SELECT ${PHOTO_COLS} FROM photos ORDER BY sort_order, id`), storage: storageMode() }))
+app.post(PHOTO_UPLOAD, express.json({ limit: '4mb' }), async (req, res) => {
+  const thumb = decodeImage(req.body?.thumb, 1024 * 1024, 'Vignette')
+  const large = decodeImage(req.body?.large, 3 * 1024 * 1024, 'Grand format')
+  if (Number((await get('SELECT COUNT(*) AS c FROM photos')).c) >= MAX_PHOTOS) throw new HttpError(400, `Maximum ${MAX_PHOTOS} photos : supprimez-en avant d'en ajouter.`)
+  const [thumbUrl, largeUrl] = await Promise.all([saveFile(thumb), saveFile(large)])
+  const r = await run('INSERT INTO photos (sort_order, thumb_url, large_url) VALUES ((SELECT COALESCE(MAX(sort_order), 0) + 1 FROM photos), ?, ?) RETURNING id', thumbUrl, largeUrl)
+  res.json({ id: r.rows[0].id, thumb: thumbUrl, large: largeUrl })
+})
+app.put('/api/admin/photos/order', async (req, res) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids : null
+  if (!ids || ids.length > 500 || !ids.every(isId) || new Set(ids).size !== ids.length) throw new HttpError(400, 'Ordre invalide.')
+  await tx(async () => { for (const [i, id] of ids.entries()) await run('UPDATE photos SET sort_order=? WHERE id=?', i + 1, Number(id)) })
+  res.json({ ok: true })
+})
+app.delete('/api/admin/photos/:id', async (req, res) => {
+  const r = await run('DELETE FROM photos WHERE id=? RETURNING thumb_url, large_url', idOf(req.params.id, 'Photo'))
+  if (!r.rows[0]) throw new HttpError(404, 'Photo introuvable.')
+  await Promise.all([removeFile(r.rows[0].thumb_url), removeFile(r.rows[0].large_url)])
+  res.json({ ok: true })
+})
+
 app.get('/api/admin/logs', async (_req, res) => res.json(await all('SELECT * FROM appointments_logs ORDER BY id DESC LIMIT 200')))
 app.get('/api/admin/export.csv', async (_req, res) => {
   const rows = await all(`${SELECT_APPT} ORDER BY a.appointment_date, a.start_min`)
@@ -402,6 +440,7 @@ app.use((err, _req, res, _next) => {
   if (err instanceof HttpError) return res.status(err.status).json({ error: err.message })
   if (err instanceof DbUnavailable) { console.error('[db]', err.message); return res.status(503).json({ error: err.message }) }
   if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Requête invalide.' })
+  if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'Envoi trop volumineux.' })
   console.error(err)
   res.status(500).json({ error: 'Erreur interne du serveur.' })
 })
