@@ -11,7 +11,7 @@ const BASE_SPEED = 30 // px/s : vitesse de défilement normale
 const RETURN_TAU = 0.9 // s : temps caractéristique du retour à la vitesse normale après un lancer
 const MAX_SPEED = 3500 // px/s : élan maximal après un lancer
 const SWIPE_PX = 8 // au-delà, c'est un glissement et non un toucher
-const ZOOM = 0.14 // agrandissement de la photo du milieu (+14 %)
+const ZOOM = 0.37 // agrandissement de la photo du milieu : ×1,37 (= 1,14 × 1,2)
 const COPIES = 3 // la liste est répétée pour boucler sans vide, même sur un grand écran
 
 interface Drag { x0: number; y0: number; lastX: number; lastT: number; vel: number; index: number | null }
@@ -107,7 +107,7 @@ export default function PhotoMarquee({ className = '' }: { className?: string })
     <>
       <div
         ref={wrap}
-        className={`marquee w-full cursor-grab overflow-hidden py-3 select-none [touch-action:pan-y] active:cursor-grabbing ${className}`}
+        className={`marquee w-full cursor-grab overflow-hidden py-7 select-none sm:py-9 [touch-action:pan-y] active:cursor-grabbing ${className}`}
         aria-label="Photos du salon SK Barber"
         onPointerDown={onDown}
         onPointerMove={onMove}

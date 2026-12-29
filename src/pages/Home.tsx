@@ -37,7 +37,7 @@ export default function Home() {
               <CalendarSearch size={18} /> Mes RDV
             </button>
           </div>
-          <PhotoMarquee className="fade-up relative z-10 -mx-6 mt-3 w-[calc(100%+3rem)] [animation-delay:.25s]" />
+          <PhotoMarquee className="fade-up relative z-10 -mx-6 mt-0 w-[calc(100%+3rem)] [animation-delay:.25s]" />
         </>
       )}
     </main>
