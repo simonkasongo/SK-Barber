@@ -20,7 +20,7 @@ npm run admin:setup -- votre@courriel    # crée le compte admin (mot de passe d
 npm run dev                              # site : http://localhost:5173  — API : :3001
 ```
 - Sans fichier `.env`, la base est un PostgreSQL **embarqué** (PGlite) stocké dans `%LOCALAPPDATA%\SKBarber\pgdata` : aucun compte Neon nécessaire pour développer.
-- Avec un fichier `.env` contenant `DATABASE_URL=…` (voir `.env.example`), toutes les commandes `npm` utilisent cette base (Neon). ⚠️ C'est alors la base de **production** si vous y mettez son adresse : utilisez plutôt une branche Neon de développement.
+- Avec un fichier `.env` contenant `DATABASE_URL=…`, toutes les commandes `npm` utilisent cette base (Neon). ⚠️ C'est alors la base de **production** si vous y mettez son adresse : utilisez plutôt une branche Neon de développement.
 - Mode « production » locale : `npm run build` puis `npm start` → http://localhost:3001.
 - Administration : `/admin` · Mot de passe oublié : relancer `npm run admin:setup -- votre@courriel`.
 - Tests d'acceptation API : `npm test` (base PGlite temporaire, vos données ne sont pas touchées). Sur un vrai serveur PostgreSQL **vide** : `SKB_TEST_DATABASE_URL=postgresql://… npm test`.
