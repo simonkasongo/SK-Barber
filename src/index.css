@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #0b0b0c;
+  --color-panel: #151517;
+  --color-line: #2a2a2e;
+  --color-gold: #d4af37;
+  --color-gold-soft: #f1d77a;
+  --font-display: 'Georgia', 'Times New Roman', serif;
+}
+
+html, body { background: var(--color-ink); color: #eae7df; -webkit-tap-highlight-color: transparent; }
+body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+
+.btn-gold { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed bg-gold text-ink hover:bg-gold-soft; }
+.btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed border border-line text-neutral-200 hover:bg-white/5; }
+.btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed bg-red-600/90 text-white hover:bg-red-600; }
+.btn-sm { @apply !px-3 !py-1.5 text-sm !rounded-lg; }
+.input { @apply w-full rounded-xl border border-line bg-ink px-4 py-3 text-base outline-none focus:border-gold; }
+.card { @apply rounded-2xl border border-line bg-panel p-5; }
+.label { @apply mb-1 block text-sm text-neutral-400; }
+
+@keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+@keyframes glow { 0%,100% { filter: drop-shadow(0 0 6px rgba(212,175,55,.35)) } 50% { filter: drop-shadow(0 0 22px rgba(212,175,55,.8)) } }
+@keyframes draw { to { stroke-dashoffset: 0 } }
+@keyframes pop-in { 0% { opacity: 0; transform: scale(.6) } 60% { opacity: 1; transform: scale(1.08) } 80% { transform: scale(.97) } 100% { transform: scale(1) } }
+@keyframes bounce-soft { 0%,100% { transform: translateY(0) } 40% { transform: translateY(-8px) } 70% { transform: translateY(2px) } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(16px) } to { opacity: 1; transform: none } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(212,175,55,.5) } 100% { box-shadow: 0 0 0 28px rgba(212,175,55,0) } }
+
+.logo-draw path, .logo-draw circle { stroke-dasharray: 400; stroke-dashoffset: 400; animation: draw 1.6s ease forwards; }
+.logo-draw .d2 { animation-delay: .25s } .logo-draw .d3 { animation-delay: .5s } .logo-draw .d4 { animation-delay: .75s }
+.logo-float { animation: float 4s ease-in-out infinite, glow 3s ease-in-out infinite; }
+.pop-in { animation: pop-in .55s cubic-bezier(.2,.9,.3,1.2) both; }
+.bounce-soft { animation: bounce-soft 1.6s ease-in-out .5s 2; }
+.fade-up { animation: fade-up .5s ease both; }
+.pulse-ring { animation: pulse-ring 1.8s ease-out infinite; border-radius: 9999px; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+
+@keyframes reveal { from { opacity: 0; transform: scale(.85); filter: blur(8px) } to { opacity: 1; transform: none; filter: none } }
+.logo-reveal { animation: reveal 1.4s ease-out both; }
+
+/* Bandeau de photos de l'accueil (animé en JavaScript, voir PhotoMarquee) : bords estompés */
+.marquee { -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
