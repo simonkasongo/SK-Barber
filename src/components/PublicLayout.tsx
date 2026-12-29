@@ -50,9 +50,10 @@ export default function PublicLayout() {
     <div className="flex min-h-dvh flex-col">
       {!hidden && (
         <header className="fade-up relative z-20 flex shrink-0 items-center justify-between gap-3 border-b border-line/60 px-3 py-2 sm:px-5">
-          <Link to="/" className="flex items-center gap-1.5 rounded-lg px-1 text-2xl font-bold leading-none text-gold transition hover:text-gold-soft hover:brightness-110" style={{ fontFamily: BRAND_FONT }} aria-label="SK Barber, retour à l'accueil">
-            {/* « SK » du logo : S argent, K formé d'un peigne et de ciseaux dorés (scripts/make-sk-mark.mjs) */}
-            <img src={skMark} alt="" width={76} height={40} draggable={false} className="h-10 w-auto shrink-0 select-none drop-shadow-[0_0_6px_rgba(212,175,55,.25)]" />
+          <Link to="/" className="flex items-baseline gap-1.5 rounded-lg px-1 py-2 text-2xl font-bold leading-none text-gold transition hover:text-gold-soft hover:brightness-110" style={{ fontFamily: BRAND_FONT }} aria-label="SK Barber, retour à l'accueil">
+            {/* « SK » du logo, tout en or : K formé d'un peigne et de ciseaux (scripts/make-sk-mark.mjs).
+                22,5 px de haut : le S (76 % de l'image) a la même hauteur que le B de « Barber » ; aligné sur la ligne de base du texte. */}
+            <img src={skMark} alt="" width={43} height={22} draggable={false} className="h-[22.5px] w-auto shrink-0 translate-y-[0.7px] select-none drop-shadow-[0_0_5px_rgba(212,175,55,.25)]" />
             Barber
           </Link>
           <PricingMenu />
