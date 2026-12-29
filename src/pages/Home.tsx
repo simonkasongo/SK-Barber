@@ -16,9 +16,14 @@ export default function Home() {
   useEffect(() => { setFooterHidden(true); return () => setFooterHidden(false) }, [setFooterHidden])
   const size = Math.min(300, typeof window !== 'undefined' ? window.innerWidth - 64 : 280)
   return (
+    <>
+    {/* En-tête (après le clic sur le logo) : menu Tarification, séparé du contenu par un trait comme le pied de page */}
+    {clicked && (
+      <header className="fade-up relative z-20 flex shrink-0 justify-end border-b border-line/60 px-3 py-2 sm:px-5">
+        <PricingMenu />
+      </header>
+    )}
     <main className="relative flex w-full flex-1 flex-col items-center justify-center overflow-hidden px-6 py-6 text-center">
-      {/* Le menu Tarification n’apparaît qu’après le clic sur le logo */}
-      {clicked && <PricingMenu />}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(212,175,55,.12),transparent_60%)]" />
       <button
         onClick={() => { setClicked(true); setFooterHidden(false) }}
@@ -40,9 +45,10 @@ export default function Home() {
               <CalendarSearch size={18} /> Mes RDV
             </button>
           </div>
-          <PhotoMarquee className="fade-up relative z-10 -mx-6 mt-6 w-[calc(100%+3rem)] [animation-delay:.25s]" />
+          <PhotoMarquee className="fade-up relative z-10 -mx-6 mt-3 w-[calc(100%+3rem)] [animation-delay:.25s]" />
         </>
       )}
     </main>
+    </>
   )
 }

@@ -49,7 +49,12 @@ export default function PublicLayout() {
           <MapPin size={16} className="mt-0.5 shrink-0 text-gold" />
           <span>{line1}{line2 && <><br />{line2}</>}</span>
         </p>
-        <p className="mt-2 flex items-center justify-center gap-2"><Phone size={16} className="text-gold" />{info.phone}</p>
+        {/* Numéro cliquable : sur téléphone, ouvre l'application d'appel avec le numéro */}
+        <p className="mt-2 flex items-center justify-center">
+          <a href={`tel:+1${info.phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '')}`} className="flex items-center gap-2 rounded-lg px-2 py-1 underline-offset-4 transition hover:text-gold hover:underline" aria-label={`Appeler le salon au ${info.phone}`}>
+            <Phone size={16} className="text-gold" />{info.phone}
+          </a>
+        </p>
         <p className="mt-4 text-xs text-neutral-500">© {new Date().getFullYear()} SK-Barber. Tous droits réservés.</p>
       </footer>}
     </div>
