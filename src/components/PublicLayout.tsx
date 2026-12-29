@@ -49,7 +49,12 @@ export default function PublicLayout() {
     <div className="flex min-h-dvh flex-col">
       {!hidden && (
         <header className="fade-up relative z-20 flex shrink-0 items-center justify-between gap-3 border-b border-line/60 px-3 py-2 sm:px-5">
-          <Link to="/" className="rounded-lg px-2 text-2xl font-bold leading-none text-gold transition hover:text-gold-soft" style={{ fontFamily: BRAND_FONT }} aria-label="SK Barber, retour à l'accueil">SK Barber</Link>
+          <Link to="/" className="flex items-center gap-2.5 rounded-lg px-2 text-2xl font-bold leading-none text-gold transition hover:text-gold-soft" style={{ fontFamily: BRAND_FONT }} aria-label="SK Barber, retour à l'accueil">
+            {/* Boule noire brillante (reflet blanc + léger halo doré) */}
+            <span aria-hidden="true" className="h-5 w-5 shrink-0 rounded-full shadow-[0_0_10px_rgba(212,175,55,.35),inset_-2px_-3px_5px_rgba(0,0,0,.9),inset_1px_1px_2px_rgba(255,255,255,.25)]"
+              style={{ background: 'radial-gradient(circle at 32% 28%, #ffffff 0%, #9a9a9a 9%, #2b2b2b 26%, #0b0b0b 58%, #000 100%)' }} />
+            SK Barber
+          </Link>
           <PricingMenu />
         </header>
       )}
