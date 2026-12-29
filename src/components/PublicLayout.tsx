@@ -6,8 +6,17 @@ import PricingMenu from './PricingMenu'
 import skMark from '../assets/sk-mark.webp'
 import { CLIENT_IDLE_MS, clientSession, useClientSession } from '../lib/clientSession'
 
-/** Police manuscrite du nom du salon (en-tête et pied de page) */
-const BRAND_FONT = "'Brush Script MT', 'Segoe Script', 'Snell Roundhand', 'Lucida Handwriting', cursive"
+/** « SK Barber » en or et blanc brillant (en-tête et pied de page) ; tout est en em : la taille suit celle du texte parent. */
+function Brand() {
+  return (
+    <>
+      {/* « SK » du logo : K formé d'un peigne et de ciseaux (scripts/make-sk-mark.mjs).
+          Le S (76 % de l'image) a la même hauteur que le B de « Barber » ; aligné sur la ligne de base du texte. */}
+      <img src={skMark} alt="" width={43} height={22} draggable={false} className="h-[.9375em] w-auto shrink-0 translate-y-[.03em] select-none drop-shadow-[0_0_5px_rgba(255,244,205,.35)]" />
+      <span className="text-gold-shine">Barber</span>
+    </>
+  )
+}
 
 const FALLBACK = { address: '870 Rue St Jean-Bosco, Québec, QC G1V 2W7', phone: '367-380-1756' }
 
@@ -50,18 +59,15 @@ export default function PublicLayout() {
     <div className="flex min-h-dvh flex-col">
       {!hidden && (
         <header className="fade-up relative z-20 flex shrink-0 items-center justify-between gap-3 border-b border-line/60 px-3 py-2 sm:px-5">
-          <Link to="/" className="flex items-baseline gap-1.5 rounded-lg px-1 py-2 text-2xl font-bold leading-none text-gold transition hover:text-gold-soft hover:brightness-110" style={{ fontFamily: BRAND_FONT }} aria-label="SK Barber, retour à l'accueil">
-            {/* « SK » du logo, tout en or : K formé d'un peigne et de ciseaux (scripts/make-sk-mark.mjs).
-                22,5 px de haut : le S (76 % de l'image) a la même hauteur que le B de « Barber » ; aligné sur la ligne de base du texte. */}
-            <img src={skMark} alt="" width={43} height={22} draggable={false} className="h-[22.5px] w-auto shrink-0 translate-y-[0.7px] select-none drop-shadow-[0_0_5px_rgba(212,175,55,.25)]" />
-            Barber
+          <Link to="/" className="flex items-baseline gap-1.5 rounded-lg px-1 py-2 font-brand text-2xl font-bold leading-none text-gold transition hover:brightness-110" aria-label="SK Barber, retour à l'accueil">
+            <Brand />
           </Link>
           <PricingMenu />
         </header>
       )}
       <Outlet context={{ setFooterHidden: setHidden }} />
       {!hidden && <footer className="relative z-10 border-t border-line/60 px-4 py-5 text-center text-sm text-neutral-300">
-        <p className="mb-3 text-3xl font-bold text-gold" style={{ fontFamily: BRAND_FONT }}>SK Barber</p>
+        <p className="mb-3 flex items-baseline justify-center gap-1.5 font-brand text-3xl font-bold" role="img" aria-label="SK Barber"><Brand /></p>
         {/* Adresse cliquable : ouvre Google Maps (application sur téléphone) */}
         <p className="flex justify-center">
           <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(info.address)}`} target="_blank" rel="noopener noreferrer"

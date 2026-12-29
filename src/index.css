@@ -7,6 +7,7 @@
   --color-gold: #d4af37;
   --color-gold-soft: #f1d77a;
   --font-display: 'Georgia', 'Times New Roman', serif;
+  --font-brand: 'Brush Script MT', 'Segoe Script', 'Snell Roundhand', 'Lucida Handwriting', cursive; /* manuscrite : nom du salon */
 }
 
 html, body { background: var(--color-ink); color: #eae7df; -webkit-tap-highlight-color: transparent; }
@@ -18,6 +19,8 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .btn-sm { @apply !px-3 !py-1.5 text-sm !rounded-lg; }
 .input { @apply w-full rounded-xl border border-line bg-ink px-4 py-3 text-base outline-none focus:border-gold; }
 .card { @apply rounded-2xl border border-line bg-panel p-5; }
+/* Texte or traversé de reflets blancs brillants (nom du salon, en-tête et pied de page) ; la marge intérieure évite de couper les lettres manuscrites */
+.text-gold-shine { padding: .2em .15em; margin: -.2em -.15em; background: linear-gradient(110deg, #d4af37 0%, #f1d77a 14%, #fff 30%, #f1d77a 46%, #d4af37 56%, #f1d77a 66%, #fff 80%, #d4af37 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 5px rgba(255,244,205,.35)); }
 .label { @apply mb-1 block text-sm text-neutral-400; }
 
 @keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
@@ -41,6 +44,13 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 
 @keyframes reveal { from { opacity: 0; transform: scale(.85); filter: blur(8px) } to { opacity: 1; transform: none; filter: none } }
 .logo-reveal { animation: reveal 1.4s ease-out both; }
+
+/* Jeton noir en plastique brillant (logo) : teintes proches du fond de la page, le relief vient seulement des reflets blancs */
+.token { position: relative; isolation: isolate; background: radial-gradient(circle at 50% 0%, #26262a 0%, #151517 38%, #0b0b0c 72%); box-shadow: 0 14px 34px 4px rgba(0,0,0,.75); }
+/* Tranche : anneau bombé, reflets en haut à gauche et en bas à droite */
+.token::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: conic-gradient(from 0deg, #2c2c30, #131315 12%, #0d0d0e 28%, #3a3a3f 39%, #17171a 48%, #0b0b0c 62%, #1c1c1f 76%, #8b8b92 87%, #2c2c30); -webkit-mask: radial-gradient(closest-side, transparent 92.5%, #000 93.5%); mask: radial-gradient(closest-side, transparent 92.5%, #000 93.5%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), inset 0 2px 3px rgba(255,255,255,.22), inset 0 -3px 5px rgba(0,0,0,.8); }
+/* Face : léger creux le long de la tranche et reflet de lumière sur le haut */
+.token::after { content: ''; position: absolute; inset: 3.6%; border-radius: inherit; pointer-events: none; background: radial-gradient(ellipse 75% 48% at 42% 0%, rgba(255,255,255,.2), rgba(255,255,255,.05) 65%, transparent 66%); box-shadow: inset 0 3px 7px rgba(0,0,0,.85), inset 0 -1px 1px rgba(255,255,255,.14); }
 
 /* Bandeau de photos de l'accueil (animé en JavaScript, voir PhotoMarquee) : bords estompés */
 .marquee { -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }

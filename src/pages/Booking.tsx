@@ -209,10 +209,7 @@ export default function Booking() {
             <li>RDV sans engagement</li>
             <li>Annulation possible sur le site jusqu'à {fmtDelay(info?.cancelLimitMinutes ?? 60)} avant l'heure du RDV</li>
           </ul>
-          <div className="flex gap-2">
-            <button className="btn-ghost flex-1" onClick={() => setStep(0)}>Modifier la date</button>
-            <button className="btn-ghost flex-1" onClick={() => nav('/')}>Annuler</button>
-          </div>
+          <button className="btn-ghost w-full" onClick={() => nav('/')}>Annuler</button>
           <button className="btn-gold w-full" disabled={busy} onClick={confirm}>{busy ? 'Confirmation…' : 'Confirmer mon rendez-vous'}</button>
         </section>
       )}
