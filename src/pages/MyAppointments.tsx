@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarX, LogOut, Pencil, Scissors } from 'lucide-react'
 import MonthCalendar from '../components/MonthCalendar'
+import PhoneInput from '../components/PhoneInput'
 import { api, fmtDuration, Service } from '../lib/api'
 import { clientSession, useClientSession } from '../lib/clientSession'
-import { fmtDate, fmtDelay, fmtPrice, fmtRange, fmtTime, typePhone } from '../lib/format'
+import { fmtDate, fmtDelay, fmtPrice, fmtRange, fmtSlot, fmtTime, toMinutes } from '../lib/format'
 
 interface B { reference: string; serviceId: number; firstName: string; service: string; price: number; date: string; startTime: string; endTime: string; status: string }
 interface Slot { time: string; available: boolean }
@@ -57,7 +58,7 @@ export default function MyAppointments() {
         <form onSubmit={login} className="card fade-up space-y-4">
           <p className="text-sm text-neutral-400">Identifiez-vous avec le prénom et le numéro de téléphone donnés lors de votre réservation.</p>
           <div><label className="label" htmlFor="fn">Prénom</label><input id="fn" className="input" autoComplete="given-name" maxLength={50} value={firstName} onChange={(e) => setFirstName(e.target.value)} /></div>
-          <div><label className="label" htmlFor="ph">Numéro de téléphone</label><input id="ph" className="input" type="tel" inputMode="tel" autoComplete="tel" placeholder="(514) 555-1234" value={phone} onChange={(e) => setPhone(typePhone(e.target.value))} /></div>
+          <div><label className="label" htmlFor="ph">Numéro de téléphone</label><PhoneInput id="ph" value={phone} onChange={setPhone} /></div>
           <button className="btn-gold w-full" disabled={busy}>{busy ? 'Vérification…' : 'Accéder à mes RDV'}</button>
         </form>
       ) : (
@@ -98,7 +99,7 @@ function ApptCard({ b, limit, authed, startEditing, onChanged, onError }: { b: B
 
   return (
     <div className="card fade-up space-y-2">
-      {([['Date', fmtDate(b.date)], ['Heure', `${fmtTime(b.startTime)} – ${fmtTime(b.endTime)}`], ['Prestation', b.service], ['Tarif', fmtPrice(b.price)], ['Référence', b.reference]] as const).map(([k, v]) => (
+      {([['Date', fmtDate(b.date)], ['Créneau', fmtSlot(b.startTime, b.endTime)], ['Prestation', b.service], ['Tarif', fmtPrice(b.price)], ['Référence', b.reference]] as const).map(([k, v]) => (
         <div key={k} className="flex justify-between gap-4"><span className="text-neutral-400">{k}</span><span className="text-right font-medium">{v}</span></div>
       ))}
       {mode === 'view' ? (
@@ -127,8 +128,7 @@ function EditForm({ b, authed, path, onDone, onError }: { b: B; authed: Authed; 
 
   useEffect(() => { api<Service[]>('/public/services').then(setServices).catch(() => {}) }, [])
   // Durée de la prestation choisie (celle du RDV actuel si sa prestation n'est plus proposée)
-  const toM = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
-  const duration = services.find((s) => s.id === serviceId)?.duration ?? toM(b.endTime) - toM(b.startTime)
+  const duration = services.find((s) => s.id === serviceId)?.duration ?? toMinutes(b.endTime) - toMinutes(b.startTime)
   // Créneaux de la date choisie pour cette durée ; le RDV modifié ne bloque pas ses propres créneaux (calcul serveur)
   useEffect(() => {
     if (!date) return
@@ -151,7 +151,7 @@ function EditForm({ b, authed, path, onDone, onError }: { b: B; authed: Authed; 
 
   return (
     <div className="fade-up space-y-4">
-      <p className="text-center text-sm text-neutral-400">Choisissez la nouvelle date, l'heure et la prestation ({b.reference}).</p>
+      <p className="text-center text-sm text-neutral-400">Choisissez la nouvelle date, le créneau et la prestation ({b.reference}).</p>
       <MonthCalendar value={date} onSelect={(d) => { setDate(d); setTime(null) }} />
       {date && (
         <div className="card">

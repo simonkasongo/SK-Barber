@@ -4,14 +4,15 @@ import { ArrowLeft, ArrowRight, CalendarDays, CalendarX, Check, ChevronDown, Map
 import Modal from '../components/Modal'
 import { clientSession } from '../lib/clientSession'
 import MonthCalendar from '../components/MonthCalendar'
+import PhoneInput from '../components/PhoneInput'
 import { api, fmtDuration, SalonInfo as Info, Service } from '../lib/api'
-import { fmtDate, fmtDelay, fmtPhone, fmtPrice, fmtRange, fmtTime } from '../lib/format'
+import { fmtDate, fmtDelay, fmtPhone, fmtPrice, fmtRange, fmtSlot, fmtTime } from '../lib/format'
 
 interface Slot { time: string; available: boolean }
 interface Result { sessionToken: string; reference: string; firstName: string; phone: string; service: string; price: number; date: string; startTime: string; endTime: string }
 
+const BARBER = 'Simon' // coiffeur affiché dans le récapitulatif
 const steps = ['Date', 'Prestation', 'Infos', 'Récap']
-const endOf = (start: string, dur: number) => { const [h, m] = start.split(':').map(Number); const t = h * 60 + m + dur; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}` }
 
 export default function Booking() {
   const nav = useNavigate()
@@ -189,8 +190,8 @@ export default function Booking() {
             {errors.firstName && <p className="mt-1 text-sm text-red-400">{errors.firstName}</p>}
           </div>
           <div>
-            <label className="label" htmlFor="ph">Numéro de téléphone</label>
-            <input id="ph" className="input" type="tel" inputMode="tel" autoComplete="tel" placeholder="514-555-1234" maxLength={20} value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <label className="label" htmlFor="ph">Numéro de téléphone (identifiant unique)</label>
+            <PhoneInput id="ph" value={phone} onChange={setPhone} />
             {errors.phone && <p className="mt-1 text-sm text-red-400">{errors.phone}</p>}
           </div>
           <button className="btn-gold w-full" onClick={() => validate() && goTo(3)}>Continuer</button>
@@ -200,7 +201,7 @@ export default function Booking() {
       {step === 3 && date && time && service && (
         <section className="fade-up space-y-4">
           <div className="card space-y-2">
-            {([['Prénom', firstName.trim()], ['Téléphone', fmtPhone(phone)], ['Prestation', service.name], ['Tarif', fmtPrice(service.price)], ['Date', fmtDate(date)], ['Début', fmtTime(time)], ['Fin', fmtTime(endOf(time, service.duration))]] as const).map(([k, v]) => (
+            {([['Prénom', firstName.trim()], ['Téléphone', fmtPhone(phone)], ['Prestation', service.name], ['Tarif', fmtPrice(service.price)], ['Date', fmtDate(date)], ['Créneau', fmtRange(time, service.duration)], ['Coiffeur', BARBER]] as const).map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4 border-b border-line/60 pb-2 last:border-0"><span className="text-neutral-400">{k}</span><span className="text-right font-medium">{v}</span></div>
             ))}
           </div>
@@ -243,7 +244,7 @@ function Confirmation({ r }: { r: Result; info: Info | null }) {
           <h1 className="text-2xl font-extrabold">{cancelled ? 'Rendez-vous annulé' : 'Rendez-vous confirmé !'}</h1>
         </div>
         <div className="space-y-2 p-6">
-          {([['Date', fmtDate(r.date)], ['Heure', `${fmtTime(r.startTime)} – ${fmtTime(r.endTime)}`], ['Prestation', r.service], ['Tarif', fmtPrice(r.price)]] as const).map(([k, v]) => (
+          {([['Date', fmtDate(r.date)], ['Créneau', fmtSlot(r.startTime, r.endTime)], ['Prestation', r.service], ['Tarif', fmtPrice(r.price)]] as const).map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4"><span className="text-neutral-400">{k}</span><span className={`text-right font-semibold ${cancelled ? 'line-through opacity-60' : ''}`}>{v}</span></div>
           ))}
           <div className="!mt-5 rounded-xl bg-black/30 p-3 text-center text-sm">

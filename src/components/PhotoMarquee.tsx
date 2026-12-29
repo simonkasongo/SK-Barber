@@ -44,6 +44,7 @@ export default function PhotoMarquee({ className = '' }: { className?: string })
 
     let raf = 0, last = performance.now()
     const frame = (t: number) => {
+      if (!track.current || !wrap.current) return // page quittée : le bandeau n'existe plus
       const dt = Math.min(0.05, (t - last) / 1000); last = t
       if (!st.drag && !st.paused) {
         // Retour exponentiel (fluide) vers la vitesse normale, puis avancée
@@ -52,9 +53,9 @@ export default function PhotoMarquee({ className = '' }: { className?: string })
         st.offset += st.v * dt
       }
       if (st.period > 0) st.offset = ((st.offset % st.period) + st.period) % st.period
-      track.current!.style.transform = `translate3d(${-st.offset}px,0,0)`
+      track.current.style.transform = `translate3d(${-st.offset}px,0,0)`
       // Agrandissement selon la distance au milieu de l'écran (courbe en cloche)
-      const cx = wrap.current!.clientWidth / 2
+      const cx = wrap.current.clientWidth / 2
       st.layout.forEach((l, i) => {
         const el = items.current[i]
         if (!el || !l.w) return
