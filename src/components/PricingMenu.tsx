@@ -49,6 +49,7 @@ export default function PricingMenu() {
             </button>
             <div className="border-b border-line/60 px-5 pb-4 pt-5">
               <h2 className="font-display text-2xl font-bold text-gold">Tarification</h2>
+              <p className="mt-1 text-sm text-white">Payable comptant ou par Interac e-Transfer</p>
             </div>
             <div className="flex-1 overflow-y-auto px-5 py-4">
               {error ? <p className="text-sm text-red-300">Impossible de charger les tarifs. Réessayez dans un instant.</p>
