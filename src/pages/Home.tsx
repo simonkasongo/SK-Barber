@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { CalendarCheck, CalendarSearch } from 'lucide-react'
 import Logo from '../components/Logo'
 import PhotoMarquee from '../components/PhotoMarquee'
-import PricingMenu from '../components/PricingMenu'
 import { useFooter } from '../components/PublicLayout'
 
 const CLICKED_SCALE = 0.7 // taille du logo une fois les boutons affichés
@@ -12,17 +11,10 @@ export default function Home() {
   const [clicked, setClicked] = useState(false)
   const nav = useNavigate()
   const { setFooterHidden } = useFooter()
-  // Le pied de page n'apparaît qu'après le clic sur le logo
+  // En-tête et pied de page n'apparaissent qu'après le clic sur le logo
   useEffect(() => { setFooterHidden(true); return () => setFooterHidden(false) }, [setFooterHidden])
   const size = Math.min(300, typeof window !== 'undefined' ? window.innerWidth - 64 : 280)
   return (
-    <>
-    {/* En-tête (après le clic sur le logo) : menu Tarification, séparé du contenu par un trait comme le pied de page */}
-    {clicked && (
-      <header className="fade-up relative z-20 flex shrink-0 justify-end border-b border-line/60 px-3 py-2 sm:px-5">
-        <PricingMenu />
-      </header>
-    )}
     <main className="relative flex w-full flex-1 flex-col items-center justify-center overflow-hidden px-6 py-6 text-center">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(212,175,55,.12),transparent_60%)]" />
       <button
@@ -49,6 +41,5 @@ export default function Home() {
         </>
       )}
     </main>
-    </>
   )
 }
