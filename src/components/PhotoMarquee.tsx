@@ -108,7 +108,7 @@ export default function PhotoMarquee({ className = '' }: { className?: string })
       <div
         ref={wrap}
         className={`marquee w-full cursor-grab overflow-hidden py-3 select-none [touch-action:pan-y] active:cursor-grabbing ${className}`}
-        aria-label="Photos du salon SK-Barber"
+        aria-label="Photos du salon SK Barber"
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
