@@ -56,7 +56,7 @@ Chaque nouveau RDV en ligne, modification ou annulation par un client est envoy�
 
 ## Photos de la page d'accueil
 Le bandeau sous « Mes RDV » fait défiler les photos du dossier `Photos` (à côté du dossier `Code`), dans l'ordre de leur numéro (`1.jpg`, `2.jpg`, … `10.jpg`).
-- Glisser le doigt sur le bandeau l'arrête ; il reprend 2 s après le relâchement.
+- Glisser le doigt sur le bandeau le fait défiler dans le sens et à la vitesse du doigt ; il garde l'élan au relâchement puis revient en douceur à sa vitesse normale. La photo du milieu de l'écran est légèrement agrandie.
 - Toucher une photo l'affiche en grand (flèches ← →, glisser, touches du clavier) ; toucher à côté pour fermer.
 
 Pour ajouter, retirer ou réordonner des photos : modifier le dossier `Photos`, puis `npm run photos` (crée une vignette et un grand format par photo, les convertit en WebP et **supprime leurs métadonnées, dont la position GPS**), puis `git add src/assets/photos`, commit et push.
