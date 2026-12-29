@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useOutletContext } from 'react-router-dom'
 import { MapPin, Phone } from 'lucide-react'
 import { api } from '../lib/api'
 import PricingMenu from './PricingMenu'
+import ClipperIcon from './ClipperIcon'
 import { CLIENT_IDLE_MS, clientSession, useClientSession } from '../lib/clientSession'
 
 /** Police manuscrite du nom du salon (en-tête et pied de page) */
@@ -50,9 +51,8 @@ export default function PublicLayout() {
       {!hidden && (
         <header className="fade-up relative z-20 flex shrink-0 items-center justify-between gap-3 border-b border-line/60 px-3 py-2 sm:px-5">
           <Link to="/" className="flex items-center gap-2.5 rounded-lg px-2 text-2xl font-bold leading-none text-gold transition hover:text-gold-soft" style={{ fontFamily: BRAND_FONT }} aria-label="SK Barber, retour à l'accueil">
-            {/* Boule noire brillante (reflet jaune doré + léger halo doré) */}
-            <span aria-hidden="true" className="h-5 w-5 shrink-0 rounded-full shadow-[0_0_10px_rgba(212,175,55,.35),inset_-2px_-3px_5px_rgba(0,0,0,.9),inset_1px_1px_2px_rgba(241,215,122,.3)]"
-              style={{ background: 'radial-gradient(circle at 32% 28%, #fff3b0 0%, #f1d77a 4%, #d4af37 8%, #3a2d08 16%, #0b0b0b 38%, #000 100%)' }} />
+            {/* Tondeuse noire et or, avec le même léger halo doré */}
+            <ClipperIcon size={28} className="shrink-0 drop-shadow-[0_0_6px_rgba(212,175,55,.35)]" />
             SK Barber
           </Link>
           <PricingMenu />
