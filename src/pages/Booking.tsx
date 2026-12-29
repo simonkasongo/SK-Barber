@@ -249,7 +249,7 @@ function Confirmation({ r }: { r: Result; info: Info | null }) {
             <p className="my-1 font-mono text-2xl font-bold tracking-wider text-gold">{r.reference}</p>
             {cancelled
               ? <p className="text-neutral-400">Votre rendez-vous a bien été annulé.</p>
-              : <p className="text-neutral-400">Annulation et modification possible à tout moment via <i className="text-gold">Mes RDV</i>, sur la page d'accueil</p>}
+              : <p className="text-neutral-400">Annulation et modification possible à tout moment via <Link to="/mes-rdv" className="italic text-gold underline underline-offset-4 transition hover:text-gold-soft">Mes RDV</Link>, sur la page d'accueil</p>}
           </div>
         </div>
       </div>
