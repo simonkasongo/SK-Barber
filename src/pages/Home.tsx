@@ -30,7 +30,7 @@ export default function Home() {
         className="relative z-10 origin-top transition-all duration-700 ease-out"
       >
         <span className={`absolute inset-0 ${clicked ? '' : 'pulse-ring'}`} />
-        <Logo size={size} className="logo-float relative" />
+        <Logo size={size} className={`logo-float relative ${clicked ? 'logo-blur-loop' : ''}`} />
       </button>
       {clicked && (
         <>
