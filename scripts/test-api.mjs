@@ -172,7 +172,8 @@ try {
   })
 
   // ---- Prestations de durée différente de 60 min ----
-  const d5 = addDays(15), S = firstSlot(d5)
+  // Jour ouvrant à 8 h (dimanche à mercredi) : sinon un RDV de 90 min placé 4 h après l'ouverture dépasserait minuit
+  const d5 = [18, 19, 20, 21].map(addDays).find((d) => firstSlot(d) === 8), S = firstSlot(d5)
   await t('Durée 90 min : créneaux et prestations calculés selon la durée', async () => {
     assert.equal((await call('PATCH', '/admin/services/5', { name: 'Barbe', price: 10, duration: 90, isActive: true })).status, 200)
     assert.equal((await call('POST', '/public/appointments', { serviceId: 1, date: d5, startTime: hh(S + 2), firstName: 'Voisin', phone: '5145550300' })).status, 201)
