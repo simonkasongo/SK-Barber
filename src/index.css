@@ -29,7 +29,6 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 @keyframes pop-in { 0% { opacity: 0; transform: scale(.6) } 60% { opacity: 1; transform: scale(1.08) } 80% { transform: scale(.97) } 100% { transform: scale(1) } }
 @keyframes bounce-soft { 0%,100% { transform: translateY(0) } 40% { transform: translateY(-8px) } 70% { transform: translateY(2px) } }
 @keyframes fade-up { from { opacity: 0; transform: translateY(16px) } to { opacity: 1; transform: none } }
-@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(212,175,55,.5) } 100% { box-shadow: 0 0 0 28px rgba(212,175,55,0) } }
 
 .logo-draw path, .logo-draw circle { stroke-dasharray: 400; stroke-dashoffset: 400; animation: draw 1.6s ease forwards; }
 .logo-draw .d2 { animation-delay: .25s } .logo-draw .d3 { animation-delay: .5s } .logo-draw .d4 { animation-delay: .75s }
@@ -37,19 +36,19 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .pop-in { animation: pop-in .55s cubic-bezier(.2,.9,.3,1.2) both; }
 .bounce-soft { animation: bounce-soft 1.6s ease-in-out .5s 2; }
 .fade-up { animation: fade-up .5s ease both; }
-.pulse-ring { animation: pulse-ring 1.8s ease-out infinite; border-radius: 9999px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 
 
 @keyframes reveal { from { opacity: 0; transform: scale(.85); filter: blur(8px) } to { opacity: 1; transform: none; filter: none } }
 .logo-reveal { animation: reveal 1.4s ease-out both; }
-/* Accueil avec boutons et photos : après l'apparition, le logo repasse en douceur du net au flou puis du flou au net, sans fin */
-@keyframes blur-loop { 0%, 30%, 100% { opacity: 1; transform: none; filter: none } 60% { opacity: .6; transform: scale(.95); filter: blur(4px) } }
-.logo-blur-loop { animation: reveal 1.4s ease-out both, blur-loop 3.5s ease-in-out 1.4s infinite; }
-/* Onde dorée qui part du logo quand il redevient net : même durée et même délai que blur-loop pour rester synchronisée */
-@keyframes logo-wave { 0% { box-shadow: 0 0 0 0 rgba(241,215,122,.45) } 45%, 100% { box-shadow: 0 0 10px 30px rgba(241,215,122,0) } }
-.logo-wave { animation: logo-wave 3.5s ease-out 1.4s infinite; border-radius: 9999px; }
+/* Accueil (ouverture du site et page avec les boutons) : après l'apparition, le logo s'enfonce dans le flou comme dans un liquide, puis remonte au net, sans fin */
+@keyframes blur-loop { 0%, 30% { opacity: 1; transform: none; filter: none; animation-timing-function: ease-in } 55% { opacity: .6; transform: scale(.93); filter: blur(4px); animation-timing-function: ease-in-out } 100% { opacity: 1; transform: none; filter: none } }
+.logo-blur-loop { animation: reveal 1.4s ease-out both, blur-loop 3.5s linear 1.4s infinite; }
+/* Deux ondes dorées partent du logo quand il touche le « liquide » (vers 50 % du cycle) : même durée et même délai que blur-loop pour rester synchronisées */
+@keyframes logo-wave { 0%, 48% { opacity: 0; transform: scale(.93) } 53% { opacity: .7 } 100% { opacity: 0; transform: scale(1.25) } }
+.logo-wave::before, .logo-wave::after { content: ''; position: absolute; inset: 0; border-radius: 9999px; border: 2px solid var(--color-gold-soft); box-shadow: 0 0 12px rgba(241,215,122,.5); opacity: 0; animation: logo-wave 3.5s ease-out 1.4s infinite; }
+.logo-wave::after { animation-delay: 1.75s; }
 
 /* Jeton noir en plastique brillant (logo) : teintes proches du fond de la page, le relief vient seulement des reflets blancs */
 .token { position: relative; isolation: isolate; background: radial-gradient(circle at 50% 0%, #26262a 0%, #151517 38%, #0b0b0c 72%); box-shadow: 0 14px 34px 4px rgba(0,0,0,.75); }

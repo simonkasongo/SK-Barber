@@ -29,8 +29,8 @@ export default function Home() {
         style={{ transform: `scale(${clicked ? CLICKED_SCALE : 1})`, marginBottom: clicked ? -size * (1 - CLICKED_SCALE) : 0 }}
         className="relative z-10 origin-top transition-all duration-700 ease-out"
       >
-        <span className={`absolute inset-0 ${clicked ? 'logo-wave' : 'pulse-ring'}`} />
-        <Logo size={size} className={`logo-float relative ${clicked ? 'logo-blur-loop' : ''}`} />
+        <span className="logo-wave absolute inset-0" />
+        <Logo size={size} className="logo-blur-loop relative" />
       </button>
       {clicked && (
         <>
