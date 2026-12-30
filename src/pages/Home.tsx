@@ -34,7 +34,7 @@ export default function Home() {
       </button>
       {clicked && (
         <>
-          <div className="pop-in relative z-10 mt-3 flex w-full max-w-[17rem] flex-col gap-2.5">
+          <div className="pop-in relative z-10 mt-8 flex w-full max-w-[17rem] flex-col gap-2.5">
             <button onClick={() => nav('/reserver')} className="btn-gold px-8 py-3.5 text-base shadow-[0_0_34px_rgba(212,175,55,.3)]">
               <CalendarCheck size={20} /> Prendre RDV
             </button>
